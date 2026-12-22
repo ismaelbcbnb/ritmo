@@ -1,4 +1,4 @@
-# Ritmo — Tarefas diárias
+# Ritmo — Tarefas diárias.
 
 Site de tarefas diárias com visual pastel e profissional. Permite criar, editar, concluir, excluir (com opção de desfazer), marcar tarefas como urgentes — alterando a cor do cartão — e priorizá-las manualmente com as setas para cima/baixo. Os dados podem ser armazenados em um JSON local ou em um arquivo JSON do Google Drive.
 
