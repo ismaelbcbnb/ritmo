@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Ritmo — organize suas tarefas diárias, marque urgências e defina prioridades com calma.">
+  <meta name="theme-color" id="themeColor" content="#F4F1E9">
+  <title>Ritmo — Tarefas diárias</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/assets/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/instrument-serif-italic-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <script src="/theme.js"></script>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <!-- Ícones em sprite SVG -->
+  <svg xmlns="http://www.w3.org/2000/svg" class="svg-sprite" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="icon-check" viewBox="0 0 24 24"><path d="m5 12.5 4.6 4.6L19 7.5"/></symbol>
+      <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="icon-list" viewBox="0 0 24 24"><path d="M8.5 6h11M8.5 12h11M8.5 18h11"/><circle cx="4.2" cy="6" r="1" fill="currentColor" stroke="none"/><circle cx="4.2" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="4.2" cy="18" r="1" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="icon-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/></symbol>
+      <symbol id="icon-flag" viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 5.2c2.1-1.4 4.2-1.4 6.5-.2 2.2 1.1 4.3 1.2 7.5-.2v8.7c-3.2 1.4-5.3 1.3-7.5.2-2.3-1.2-4.4-1.2-6.5.2"/></symbol>
+      <symbol id="icon-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8"/><path d="m8.2 12.3 2.6 2.6 5-5.4"/></symbol>
+      <symbol id="icon-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5m0 0-6 6m6-6 6 6"/></symbol>
+      <symbol id="icon-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14m0 0-6-6m6 6 6-6"/></symbol>
+      <symbol id="icon-pencil" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/><path d="m14.5 5.5 3 3"/></symbol>
+      <symbol id="icon-trash" viewBox="0 0 24 24"><path d="M3.5 6.5h17"/><path d="M8.5 6.5V4.2h7v2.3"/><path d="m18.7 6.5-.9 12.8a1.7 1.7 0 0 1-1.7 1.6H7.9a1.7 1.7 0 0 1-1.7-1.6L5.3 6.5"/><path d="M10 11v5M14 11v5"/></symbol>
+      <symbol id="icon-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+      <symbol id="icon-sparkle" viewBox="0 0 24 24"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z"/><path d="m19 16 .8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z"/></symbol>
+      <symbol id="icon-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v6.3c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V5.5"/><path d="M4.5 11.8V18c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-6.2"/></symbol>
+      <symbol id="icon-undo" viewBox="0 0 24 24"><path d="M9 7 4 12l5 5"/><path d="M4 12h9.5a5.5 5.5 0 0 1 5.5 5.5V19"/></symbol>
+      <symbol id="icon-refresh" viewBox="0 0 24 24"><path d="M20 11.5A8.2 8.2 0 0 0 5.4 7.2L3.5 9.5"/><path d="M3.5 4.5v5h5"/><path d="M4 12.5a8.2 8.2 0 0 0 14.6 4.3l1.9-2.3"/><path d="M20.5 19.5v-5h-5"/></symbol>
+      <symbol id="icon-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8"/><path d="M12 7.8v5.1"/><circle cx="12" cy="16.2" r=".9" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="icon-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8"/><path d="M12 11v5.2"/><circle cx="12" cy="7.8" r=".9" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="icon-moon" viewBox="0 0 24 24"><path d="M20.3 14.4A8.6 8.6 0 0 1 9.6 3.7a8.6 8.6 0 1 0 10.7 10.7Z"/></symbol>
+      <symbol id="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.1"/><path d="M12 2.6v2.2M12 19.2v2.2M4.3 4.3l1.6 1.6M18.1 18.1l1.6 1.6M2.6 12h2.2M19.2 12h2.2M4.3 19.7 5.9 18.1M18.1 5.9l1.6-1.6"/></symbol>
+      <symbol id="icon-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 9.6h17M8 3v4M16 3v4"/></symbol>
+      <symbol id="icon-chevron-left" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></symbol>
+      <symbol id="icon-chevron-right" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
+      <symbol id="icon-chevron-down" viewBox="0 0 24 24"><path d="m6 9.5 6 6 6-6"/></symbol>
+      <symbol id="icon-calendar-next" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 9.6h17M8 3v4M16 3v4M8 15h7m-3-3 3 3-3 3"/></symbol>
+      <symbol id="icon-calendar-today" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 9.6h17M8 3v4M16 3v4"/><circle cx="12" cy="15" r="2.2"/></symbol>
+      <symbol id="icon-link" viewBox="0 0 24 24"><path d="M10.3 13.7a4.2 4.2 0 0 0 5.9 0l2.7-2.7a4.2 4.2 0 0 0-5.9-5.9l-1.2 1.2"/><path d="M13.7 10.3a4.2 4.2 0 0 0-5.9 0l-2.7 2.7a4.2 4.2 0 0 0 5.9 5.9l1.2-1.2"/></symbol>
+      <symbol id="icon-external" viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 13.5V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4.5"/></symbol>
+    </defs>
+  </svg>
+
+  <div class="app-shell">
+    <!-- Barra lateral -->
+    <aside class="sidebar" aria-label="Navegação e progresso">
+      <div class="sidebar-head">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 40 40" focusable="false">
+              <rect width="40" height="40" rx="13" fill="#2F4A3D"/>
+              <path d="M11.5 20.6l5.4 5.4L28.5 14.4" fill="none" stroke="#F8F2E5" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="30" cy="10.4" r="2.6" fill="#EDB9B0"/>
+            </svg>
+          </span>
+          <span class="brand-text">
+            <span class="brand-name">ritmo<span class="brand-dot">.</span></span>
+            <span class="brand-tagline">tarefas diárias</span>
+          </span>
+        </div>
+
+        <div class="date-card" id="dateCard" aria-label="Data de hoje">
+          <span class="date-day" id="dateDay">22</span>
+          <span class="date-meta">
+            <span class="date-weekday" id="dateWeekday">terça-feira</span>
+            <span class="date-full" id="dateFull">dezembro de 2026</span>
+          </span>
+        </div>
+      </div>
+
+      <nav class="side-nav" aria-label="Filtrar tarefas">
+        <p class="nav-label">Visão geral</p>
+        <button type="button" class="nav-item is-active" data-filter="all" aria-current="true">
+          <span class="nav-icon" aria-hidden="true"><svg><use href="#icon-list"/></svg></span>
+          <span class="nav-text">Todas as tarefas</span>
+          <span class="nav-count" data-count="all">0</span>
+        </button>
+        <button type="button" class="nav-item" data-filter="pending" aria-current="false">
+          <span class="nav-icon" aria-hidden="true"><svg><use href="#icon-circle"/></svg></span>
+          <span class="nav-text">Para fazer</span>
+          <span class="nav-count" data-count="pending">0</span>
+        </button>
+        <button type="button" class="nav-item" data-filter="urgent" aria-current="false">
+          <span class="nav-icon" aria-hidden="true"><svg><use href="#icon-flag"/></svg></span>
+          <span class="nav-text">Urgentes</span>
+          <span class="nav-count" data-count="urgent">0</span>
+        </button>
+        <button type="button" class="nav-item" data-filter="done" aria-current="false">
+          <span class="nav-icon" aria-hidden="true"><svg><use href="#icon-check-circle"/></svg></span>
+          <span class="nav-text">Concluídas</span>
+          <span class="nav-count" data-count="done">0</span>
+        </button>
+      </nav>
+
+      <!-- Calendário: filtra a lista por dia ou por mês -->
+      <section class="side-calendar" id="sideCalendar" aria-labelledby="calendarTitle">
+        <button type="button" class="calendar-toggle" id="calendarToggle" aria-expanded="false" aria-controls="calendarPanel">
+          <span class="calendar-toggle-icon" aria-hidden="true"><svg><use href="#icon-calendar"/></svg></span>
+          <span class="calendar-toggle-copy">
+            <span class="calendar-toggle-title" id="calendarToggleTitle">Hoje</span>
+            <span class="calendar-toggle-meta" id="calendarToggleMeta">0 tarefas</span>
+          </span>
+          <svg class="calendar-toggle-chevron" aria-hidden="true"><use href="#icon-chevron-down"/></svg>
+        </button>
+
+        <div class="calendar-panel" id="calendarPanel">
+          <div class="calendar-head">
+            <div class="calendar-heading">
+              <span class="calendar-kicker">Calendário</span>
+              <h2 class="calendar-title" id="calendarTitle" aria-live="polite">Mês</h2>
+            </div>
+            <div class="calendar-nav">
+              <button type="button" class="calendar-nav-btn" id="calPrev" aria-label="Mês anterior" title="Mês anterior">
+                <svg aria-hidden="true"><use href="#icon-chevron-left"/></svg>
+              </button>
+              <button type="button" class="calendar-nav-btn" id="calNext" aria-label="Próximo mês" title="Próximo mês">
+                <svg aria-hidden="true"><use href="#icon-chevron-right"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="calendar-toolbar">
+            <div class="calendar-scope" role="group" aria-label="Filtrar tarefas por dia ou por mês">
+              <button type="button" class="calendar-scope-btn is-active" data-scope="day" aria-pressed="true">Dia</button>
+              <button type="button" class="calendar-scope-btn" data-scope="month" aria-pressed="false">Mês</button>
+            </div>
+            <button type="button" class="calendar-today-btn" id="calToday" title="Ir para hoje">Hoje</button>
+          </div>
+
+          <div class="calendar-weekdays" aria-hidden="true">
+            <span>dom</span><span>seg</span><span>ter</span><span>qua</span><span>qui</span><span>sex</span><span>sáb</span>
+          </div>
+          <div class="calendar-grid" id="calendarGrid" role="group" aria-label="Dias do mês"></div>
+          <p class="calendar-summary" id="calendarSummary">Nenhuma tarefa</p>
+        </div>
+      </section>
+
+      <div class="sidebar-note" aria-hidden="true">
+        <p>Feito é melhor<br>que perfeito.</p>
+      </div>
+
+      <section class="side-progress" aria-labelledby="progressTitle">
+        <div class="progress-head">
+          <h2 id="progressTitle">Ritmo de hoje</h2>
+          <svg class="progress-sparkle" aria-hidden="true"><use href="#icon-sparkle"/></svg>
+        </div>
+        <div class="progress-body">
+          <div class="progress-ring" id="progressRing" role="img" aria-label="0% das tarefas concluídas">
+            <svg viewBox="0 0 92 92" aria-hidden="true" focusable="false">
+              <circle class="ring-track" cx="46" cy="46" r="37"/>
+              <circle class="ring-fill" id="ringFill" cx="46" cy="46" r="37" transform="rotate(-90 46 46)"/>
+            </svg>
+            <strong id="progressPercent">0%</strong>
+          </div>
+          <div class="progress-copy">
+            <p class="progress-count" id="progressCount">0 de 0 concluídas</p>
+            <p class="progress-msg" id="progressMsg">Um bom dia começa com o primeiro passo.</p>
+          </div>
+        </div>
+        <span class="progress-blob progress-blob--one" aria-hidden="true"></span>
+        <span class="progress-blob progress-blob--two" aria-hidden="true"></span>
+      </section>
+    </aside>
+
+    <!-- Conteúdo principal -->
+    <main class="main" id="main">
+      <header class="main-header">
+        <div class="header-copy">
+          <p class="eyebrow">
+            <span class="eyebrow-dot" aria-hidden="true"></span>
+            <span id="greeting">Boa tarde</span>
+            <span class="eyebrow-sep" aria-hidden="true">·</span>
+            <span id="headerDate">terça-feira, 22 de dezembro</span>
+          </p>
+          <h1>O que vamos fazer <em id="headlineEm">hoje?</em></h1>
+          <p class="header-sub">Organize o seu dia no seu ritmo — uma tarefa de cada vez.</p>
+        </div>
+        <div class="header-actions">
+          <button type="button" class="theme-toggle" id="themeToggle" aria-label="Alternar entre modo claro e escuro" title="Alternar entre modo claro e escuro">
+            <svg class="theme-icon theme-icon--moon" aria-hidden="true"><use href="#icon-moon"/></svg>
+            <svg class="theme-icon theme-icon--sun" aria-hidden="true"><use href="#icon-sun"/></svg>
+          </button>
+          <button type="button" class="btn btn-primary btn-new" id="openAddBtn">
+            <svg aria-hidden="true"><use href="#icon-plus"/></svg>
+            <span>Nova tarefa</span>
+          </button>
+        </div>
+      </header>
+
+      <section class="stats" aria-label="Resumo do período selecionado">
+        <button type="button" class="stat stat--pending" data-filter="pending" aria-pressed="false">
+          <span class="stat-top">
+            <span class="stat-label">Para fazer</span>
+            <span class="stat-icon" aria-hidden="true"><svg><use href="#icon-circle"/></svg></span>
+          </span>
+          <span class="stat-value"><strong data-stat="pending">0</strong><span class="stat-unit" data-stat-unit="pending">tarefas</span></span>
+          <span class="stat-note" data-stat-note="pending">em aberto</span>
+        </button>
+        <button type="button" class="stat stat--done" data-filter="done" aria-pressed="false">
+          <span class="stat-top">
+            <span class="stat-label">Concluídas</span>
+            <span class="stat-icon" aria-hidden="true"><svg><use href="#icon-check-circle"/></svg></span>
+          </span>
+          <span class="stat-value"><strong data-stat="done">0</strong><span class="stat-unit" data-stat-unit="done">tarefas</span></span>
+          <span class="stat-note" data-stat-note="done">do total</span>
+        </button>
+        <button type="button" class="stat stat--urgent" data-filter="urgent" aria-pressed="false">
+          <span class="stat-top">
+            <span class="stat-label">Urgentes</span>
+            <span class="stat-icon" aria-hidden="true"><svg><use href="#icon-flag"/></svg></span>
+          </span>
+          <span class="stat-value"><strong data-stat="urgent">0</strong><span class="stat-unit" data-stat-unit="urgent">tarefas</span></span>
+          <span class="stat-note" data-stat-note="urgent">pedem atenção</span>
+        </button>
+      </section>
+
+      <section class="tasks-panel" aria-labelledby="listTitle">
+        <div class="list-head">
+          <div class="list-head-copy">
+            <div class="list-title-row">
+              <h2 id="listTitle">Todas as tarefas</h2>
+              <span class="list-count" id="listCount">0</span>
+              <span class="period-pill" id="periodPill" title="Período em exibição">
+                <svg aria-hidden="true"><use href="#icon-calendar"/></svg>
+                <span id="periodPillText">Hoje</span>
+              </span>
+            </div>
+            <p class="list-hint" id="listHint">Use as setas para definir o que vem primeiro.</p>
+          </div>
+          <span class="order-pill" id="orderPill" title="A ordem é salva automaticamente">
+            <svg aria-hidden="true"><use href="#icon-list"/></svg>
+            Ordem manual
+          </span>
+        </div>
+
+        <div id="taskList" class="task-list"></div>
+      </section>
+
+      <footer class="main-footer">
+        <p class="footer-tip"><kbd>N</kbd><span>para criar uma tarefa</span></p>
+        <p class="footer-storage">
+          <svg aria-hidden="true"><use href="#icon-database"/></svg>
+          <span>Dados salvos em</span>
+          <code>data/tasks.json</code>
+        </p>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Modal de criar / editar tarefa -->
+  <dialog class="modal" id="taskDialog" aria-labelledby="taskDialogTitle" aria-describedby="taskDialogDesc">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <span class="modal-eyebrow" id="taskDialogEyebrow">Nova tarefa</span>
+          <h2 id="taskDialogTitle">O que você precisa fazer?</h2>
+          <p class="modal-desc" id="taskDialogDesc">Dê um nome claro e simples para a sua próxima tarefa.</p>
+        </div>
+        <button type="button" class="icon-btn modal-close" id="taskDialogClose" aria-label="Fechar janela">
+          <svg aria-hidden="true"><use href="#icon-x"/></svg>
+        </button>
+      </div>
+
+      <form id="taskForm" novalidate>
+        <div class="field">
+          <div class="field-label-row">
+            <label for="taskTitle">Nome da tarefa</label>
+            <span class="char-count" id="titleCount">0/90</span>
+          </div>
+          <input type="text" id="taskTitle" name="title" maxlength="90" autocomplete="off" autofocus placeholder="Ex.: Enviar proposta revisada para o cliente" aria-describedby="titleError">
+          <p class="field-error" id="titleError" hidden>Escreva um nome para a tarefa.</p>
+        </div>
+
+        <div class="field">
+          <div class="field-label-row">
+            <label for="taskNotes">Detalhes <span class="optional">opcional</span></label>
+            <span class="char-count" id="notesCount">0/240</span>
+          </div>
+          <textarea id="taskNotes" name="notes" rows="3" maxlength="240" placeholder="Algum contexto, próximo passo ou lembrete..." aria-describedby="notesError"></textarea>
+          <p class="field-error" id="notesError" hidden>Os detalhes devem ter no máximo 240 caracteres.</p>
+        </div>
+
+        <div class="field field--link">
+          <div class="field-label-row">
+            <label for="taskLink">Link <span class="optional">opcional</span></label>
+            <span class="char-count" id="linkCount">0/500</span>
+          </div>
+          <input type="text" id="taskLink" name="link" maxlength="500" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://exemplo.com" aria-describedby="linkHelp linkError">
+          <p class="field-hint" id="linkHelp">Aparece como botão clicável no cartão. Sem https://, completamos para você.</p>
+          <p class="field-error" id="linkError" hidden>Informe um link válido começando com http:// ou https://.</p>
+        </div>
+
+        <div class="field field--date">
+          <div class="field-label-row">
+            <label for="taskDate">Dia da tarefa</label>
+            <div class="date-quick" role="group" aria-label="Atalhos de data">
+              <button type="button" class="date-quick-btn" data-date-shortcut="today">Hoje</button>
+              <button type="button" class="date-quick-btn" data-date-shortcut="tomorrow">Amanhã</button>
+            </div>
+          </div>
+          <input type="date" id="taskDate" name="date" required aria-describedby="dateHelp dateError">
+          <p class="field-hint" id="dateHelp">A tarefa aparece na lista e no calendário deste dia.</p>
+          <p class="field-error" id="dateError" hidden>Escolha um dia válido para a tarefa.</p>
+        </div>
+
+        <label class="urgent-toggle" id="urgentToggle" for="taskUrgent">
+          <input type="checkbox" id="taskUrgent" class="switch-input" role="switch" aria-describedby="urgentHelp">
+          <span class="urgent-icon" aria-hidden="true"><svg><use href="#icon-flag"/></svg></span>
+          <span class="urgent-copy">
+            <span class="urgent-title">Marcar como urgente</span>
+            <span class="urgent-help" id="urgentHelp">Destaca a tarefa em tons de rosa e no filtro de urgências.</span>
+          </span>
+          <span class="switch" aria-hidden="true"><span class="switch-thumb"></span></span>
+        </label>
+
+        <div class="form-error" id="formError" role="alert" hidden></div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" id="taskCancelBtn">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="taskSubmitBtn">
+            <svg aria-hidden="true"><use href="#icon-plus"/></svg>
+            <span id="taskSubmitLabel">Adicionar tarefa</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Modal de confirmação de exclusão -->
+  <dialog class="modal modal--confirm" id="deleteDialog" aria-labelledby="deleteDialogTitle" aria-describedby="deleteDialogDesc">
+    <div class="modal-card modal-card--confirm">
+      <button type="button" class="icon-btn modal-close" id="deleteDialogClose" aria-label="Fechar janela">
+        <svg aria-hidden="true"><use href="#icon-x"/></svg>
+      </button>
+      <div class="confirm-icon" aria-hidden="true"><svg><use href="#icon-trash"/></svg></div>
+      <h2 id="deleteDialogTitle">Excluir esta tarefa?</h2>
+      <p class="confirm-desc" id="deleteDialogDesc">Você está prestes a excluir <strong id="deleteTaskName"></strong>. Logo depois você poderá desfazer.</p>
+      <div class="form-error" id="deleteError" role="alert" hidden></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="deleteCancelBtn">Cancelar</button>
+        <button type="button" class="btn btn-danger" id="deleteConfirmBtn">
+          <svg aria-hidden="true"><use href="#icon-trash"/></svg>
+          <span id="deleteConfirmLabel">Excluir tarefa</span>
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Aviso flutuante -->
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <span class="toast-icon" id="toastIcon" aria-hidden="true"></span>
+    <span class="toast-msg" id="toastMsg"></span>
+    <button type="button" class="toast-action" id="toastAction" hidden>Desfazer</button>
+    <button type="button" class="toast-close" id="toastClose" aria-label="Fechar aviso">
+      <svg aria-hidden="true"><use href="#icon-x"/></svg>
+    </button>
+  </div>
+
+  <div class="sr-only" id="srAnnouncer" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>
