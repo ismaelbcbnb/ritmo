@@ -5,7 +5,7 @@
 
 @font-face {
   font-family: "DM Sans";
-  src: url("/assets/fonts/dm-sans-latin.woff2") format("woff2");
+  src: url("./assets/fonts/dm-sans-latin.woff2") format("woff2");
   font-weight: 100 1000;
   font-style: normal;
   font-display: swap;
@@ -13,7 +13,7 @@
 
 @font-face {
   font-family: "Instrument Serif";
-  src: url("/assets/fonts/instrument-serif-latin.woff2") format("woff2");
+  src: url("./assets/fonts/instrument-serif-latin.woff2") format("woff2");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -21,7 +21,7 @@
 
 @font-face {
   font-family: "Instrument Serif";
-  src: url("/assets/fonts/instrument-serif-italic-latin.woff2") format("woff2");
+  src: url("./assets/fonts/instrument-serif-italic-latin.woff2") format("woff2");
   font-weight: 400;
   font-style: italic;
   font-display: swap;
@@ -4291,4 +4291,87 @@ input[type="date"][aria-invalid="true"] {
     opacity: 1;
     transform: translateY(0);
   }
+}
+
+.auth-screen {
+  display: grid;
+  min-height: calc(100vh - 40px);
+  place-items: center;
+}
+
+.auth-card {
+  width: min(100%, 420px);
+  padding: clamp(28px, 7vw, 48px);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+
+.auth-brand {
+  margin-bottom: 24px;
+  color: var(--forest-800);
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.07em;
+}
+
+.auth-brand span {
+  color: var(--rose-500);
+}
+
+.auth-card .eyebrow {
+  margin-bottom: 8px;
+}
+
+.auth-card h1 {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: clamp(34px, 8vw, 42px);
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+.auth-description {
+  margin: 12px 0 26px;
+  color: var(--muted);
+}
+
+.auth-card label {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.auth-card input {
+  width: 100%;
+  min-height: 48px;
+  padding: 11px 13px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  outline: none;
+  background: var(--shell);
+  color: var(--ink);
+}
+
+.auth-card input:focus-visible {
+  border-color: var(--forest-600);
+  box-shadow: 0 0 0 3px rgba(75, 114, 96, 0.16);
+}
+
+.auth-card .form-error:not([hidden]) {
+  margin-top: 10px;
+}
+
+.auth-card .btn {
+  justify-content: center;
+  width: 100%;
+  margin-top: 18px;
+}
+
+[data-theme="dark"] .auth-brand {
+  color: #b7d8c1;
 }

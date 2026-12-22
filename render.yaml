@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: ritmo-api
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: DATA_PROVIDER
+        value: google-drive
+      - key: GOOGLE_DRIVE_FILE_ID
+        value: 1DG2XqBVOncf0q8Y7gXQjhsqzQe7xWUXf
+      - key: CORS_ORIGINS
+        value: https://ismaelbcbnb.github.io
+      - key: GOOGLE_SERVICE_ACCOUNT_EMAIL
+        sync: false
+      - key: GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY
+        sync: false
+      - key: APP_PASSWORD
+        sync: false

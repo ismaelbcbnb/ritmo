@@ -6,7 +6,11 @@
    ========================================================= */
 
 (() => {
-  const API = '/api/tasks';
+  const API = window.RITMO_API_BASE || '/api/tasks';
+  const API_ROOT = API.replace(/\/tasks\/?$/, '');
+  const LOGIN_API = `${API_ROOT}/login`;
+  const LOGOUT_API = `${API_ROOT}/logout`;
+  const SESSION_KEY = 'ritmo-session-token';
   const TITLE_MAX = 90;
   const NOTES_MAX = 240;
   const LINK_MAX = 500;
@@ -536,6 +540,8 @@
       method: options.method || 'GET',
       headers: { Accept: 'application/json' },
     };
+    const token = sessionStorage.getItem(SESSION_KEY);
+    if (token) config.headers.Authorization = `Bearer ${token}`;
 
     if (options.body !== undefined) {
       config.headers['Content-Type'] = 'application/json';
@@ -561,10 +567,67 @@
 
     if (!response.ok) {
       const message = data && typeof data.error === 'string' ? data.error : 'Não foi possível concluir a operação.';
+      if (response.status === 401) {
+        sessionStorage.removeItem(SESSION_KEY);
+        showAuthScreen();
+      }
       throw new ApiError(message, response.status);
     }
 
     return data;
+  }
+
+  function showAuthScreen() {
+    els.appShell.hidden = true;
+    els.authScreen.hidden = false;
+    els.logoutBtn.hidden = true;
+    els.loginPassword.focus();
+  }
+
+  function hideAuthScreen() {
+    els.authScreen.hidden = true;
+    els.appShell.hidden = false;
+    els.logoutBtn.hidden = false;
+  }
+
+  async function submitLogin(event) {
+    event.preventDefault();
+    els.loginError.hidden = true;
+    els.loginSubmitBtn.disabled = true;
+
+    try {
+      const response = await fetch(LOGIN_API, {
+        method: 'POST',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: els.loginPassword.value }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data || typeof data.token !== 'string') {
+        throw new Error(data && typeof data.error === 'string' ? data.error : 'Não foi possível entrar.');
+      }
+
+      sessionStorage.setItem(SESSION_KEY, data.token);
+      els.loginForm.reset();
+      hideAuthScreen();
+      await loadTasks({ initial: true });
+    } catch (error) {
+      els.loginError.textContent = error.message || 'Não foi possível conectar ao servidor.';
+      els.loginError.hidden = false;
+      els.loginPassword.focus();
+    } finally {
+      els.loginSubmitBtn.disabled = false;
+    }
+  }
+
+  async function logout() {
+    try {
+      await request(LOGOUT_API, { method: 'POST' });
+    } catch (error) {
+      console.warn('Não foi possível encerrar a sessão no servidor:', error.message);
+    }
+    sessionStorage.removeItem(SESSION_KEY);
+    state.tasks = [];
+    showAuthScreen();
   }
 
   /* ---------------------------------------------------------
@@ -1910,6 +1973,9 @@
      --------------------------------------------------------- */
 
   function bindEvents() {
+    els.loginForm.addEventListener('submit', submitLogin);
+    els.logoutBtn.addEventListener('click', logout);
+
     for (const button of els.navItems) {
       button.addEventListener('click', () => setFilter(button.dataset.filter));
     }
@@ -2092,6 +2158,14 @@
      --------------------------------------------------------- */
 
   function cacheElements() {
+    els.appShell = document.querySelector('.app-shell');
+    els.authScreen = document.getElementById('authScreen');
+    els.loginForm = document.getElementById('loginForm');
+    els.loginPassword = document.getElementById('loginPassword');
+    els.loginSubmitBtn = document.getElementById('loginSubmitBtn');
+    els.loginError = document.getElementById('loginError');
+    els.logoutBtn = document.getElementById('logoutBtn');
+
     els.taskList = document.getElementById('taskList');
     els.navItems = Array.from(document.querySelectorAll('.nav-item[data-filter]'));
     els.statButtons = Array.from(document.querySelectorAll('.stat[data-filter]'));

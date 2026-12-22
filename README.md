@@ -62,7 +62,7 @@ O acesso ao Drive é feito somente pelo servidor, com uma conta de serviço. A c
 npm start
 ```
 
-Para implantação, cadastre `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY` como **GitHub Actions Secret** (nunca como variável comum), e `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `DATA_PROVIDER` e `GOOGLE_DRIVE_FILE_ID` como Actions Variables. O workflow precisa passá-los ao processo Node. Se o app roda num provedor de hospedagem, configure esses valores também no ambiente desse provedor: Secrets/Variables do GitHub Actions não são transferidos automaticamente para o processo de produção.
+Para implantação, configure a conta de serviço no ambiente do servidor que executa o Node. As variáveis e Secrets do GitHub Actions não são transferidos para o processo de produção.
 
 O ID do link informado já é o padrão; `GOOGLE_DRIVE_FILE_ID` pode ser omitido para esse arquivo. O arquivo precisa ser um JSON comum com a estrutura `{"version":1,"tasks":[...]}`. Se a conta de serviço não conseguir ler o arquivo ou a autenticação falhar, o servidor não inicia e não troca silenciosamente para o banco local. Para voltar ao arquivo local, use `DATA_PROVIDER=local` ou remova essa variável.
 
@@ -74,6 +74,20 @@ O ID do link informado já é o padrão; `GOOGLE_DRIVE_FILE_ID` pode ser omitido
 | `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY` | — | Chave `private_key`; use Secret no deploy |
 | `GOOGLE_SERVICE_ACCOUNT_JSON` | — | Alternativa: conteúdo completo da chave JSON; use Secret |
 | `GOOGLE_SERVICE_ACCOUNT_FILE` | — | Caminho para a chave JSON da conta de serviço; alternativa para uso local |
+
+## Publicar no GitHub Pages com API no Render
+
+O GitHub Pages publica somente o frontend estático. A API e o acesso privado ao Drive rodam no Render; a chave privada nunca deve ser colocada no repositório, no Pages ou em uma variável pública do GitHub.
+
+1. **Revogue a chave de serviço anterior e gere outra.** Uma chave privada foi encontrada no antigo modelo `.env.example`; não a reutilize. No Google Cloud Console, desative/exclua essa chave e crie uma nova.
+2. No Render, crie um Blueprint apontando para este repositório e use o [`render.yaml`](render.yaml). Ele cria o serviço `ritmo-api` com API, armazenamento no Drive e acesso HTTPS.
+3. Quando o Render pedir os valores secretos, informe `GOOGLE_SERVICE_ACCOUNT_EMAIL`, a nova `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY` e `APP_PASSWORD`. Use uma senha aleatória forte com pelo menos 16 caracteres. O login é exigido em produção; sessões expiram após 12 horas e são encerradas quando o servidor reinicia.
+4. Compartilhe o arquivo `tasks.json` do Drive com o e-mail da conta de serviço, com permissão **Editor**. Sem isso, o serviço poderá falhar ao iniciar ou não conseguirá gravar.
+5. No GitHub, abra **Settings → Pages** e escolha **GitHub Actions** como fonte de publicação.
+6. Em **Settings → Secrets and variables → Actions → Variables**, crie a variável `API_BASE_URL` com a origem HTTPS mostrada pelo Render, por exemplo `https://ritmo-api.onrender.com` (sem `/api` e sem caminho adicional). A URL é pública; não coloque senhas ou chaves nela.
+7. Envie as alterações para a branch `main`. O workflow `.github/workflows/pages.yml` publica o frontend e configura a URL da API automaticamente. A URL do site será `https://ismaelbcbnb.github.io/ritmo/`.
+
+O backend permite chamadas do navegador somente a partir da origem GitHub Pages configurada em `CORS_ORIGINS`, e exige login por senha para ler ou alterar tarefas. CORS não substitui autenticação. Se o usuário ou nome do repositório mudar, ajuste `CORS_ORIGINS` no `render.yaml`. O plano gratuito do Render pode suspender o serviço quando fica sem uso; a primeira abertura depois disso pode demorar.
 
 ## Funcionalidades
 
@@ -101,6 +115,8 @@ O ID do link informado já é o padrão; `GOOGLE_DRIVE_FILE_ID` pode ser omitido
 
 Erros retornam JSON no formato `{ "error": "mensagem" }`.
 
+Em produção, `POST /api/login` recebe `{ "password": "..." }` e retorna um token de sessão. Envie-o nas demais chamadas protegidas como `Authorization: Bearer <token>`. `POST /api/logout` encerra a sessão; `GET /api/health` é público para a verificação de disponibilidade do Render.
+
 ## Configuração opcional
 
 | Variável | Padrão | Descrição |
@@ -114,6 +130,9 @@ Erros retornam JSON no formato `{ "error": "mensagem" }`.
 | `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY` | — | Chave privada da conta de serviço; mantenha como Secret |
 | `GOOGLE_SERVICE_ACCOUNT_JSON` | — | Alternativa: JSON completo da chave |
 | `GOOGLE_SERVICE_ACCOUNT_FILE` | — | Caminho local para a chave JSON (alternativa ao conteúdo em variável) |
+| `APP_PASSWORD` | — | Senha de acesso da API; obrigatória em produção e armazenada como Secret no Render |
+| `CORS_ORIGINS` | — | Origens web autorizadas a chamar a API, separadas por vírgula |
+| `API_BASE_URL` | — | Origem HTTPS da API; usada pelo workflow do Pages como variável do GitHub Actions |
 
 Exemplo: `PORT=4000 npm start`.
 

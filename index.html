@@ -6,12 +6,13 @@
   <meta name="description" content="Ritmo — organize suas tarefas diárias, marque urgências e defina prioridades com calma.">
   <meta name="theme-color" id="themeColor" content="#F4F1E9">
   <title>Ritmo — Tarefas diárias</title>
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="preload" href="/assets/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/assets/fonts/instrument-serif-italic-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <script src="/theme.js"></script>
-  <link rel="stylesheet" href="/styles.css">
-  <script src="/app.js" defer></script>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="./assets/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./assets/fonts/instrument-serif-italic-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <script src="./theme.js"></script>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./config.js"></script>
+  <script src="./app.js" defer></script>
 </head>
 <body>
   <!-- Ícones em sprite SVG -->
@@ -46,6 +47,21 @@
       <symbol id="icon-external" viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 13.5V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4.5"/></symbol>
     </defs>
   </svg>
+
+  <section class="auth-screen" id="authScreen" aria-labelledby="loginTitle" hidden>
+    <div class="auth-card">
+      <div class="auth-brand">ritmo<span>.</span></div>
+      <p class="eyebrow">Tarefas diárias</p>
+      <h1 id="loginTitle">Entre no seu Ritmo</h1>
+      <p class="auth-description">Digite sua senha para acessar suas tarefas.</p>
+      <form id="loginForm">
+        <label for="loginPassword">Senha</label>
+        <input type="password" id="loginPassword" name="password" autocomplete="current-password" required>
+        <div class="form-error" id="loginError" role="alert" hidden></div>
+        <button type="submit" class="btn btn-primary" id="loginSubmitBtn">Entrar</button>
+      </form>
+    </div>
+  </section>
 
   <div class="app-shell">
     <!-- Barra lateral -->
@@ -182,6 +198,7 @@
           <p class="header-sub">Organize o seu dia no seu ritmo — uma tarefa de cada vez.</p>
         </div>
         <div class="header-actions">
+          <button type="button" class="btn btn-ghost" id="logoutBtn" hidden>Sair</button>
           <button type="button" class="theme-toggle" id="themeToggle" aria-label="Alternar entre modo claro e escuro" title="Alternar entre modo claro e escuro">
             <svg class="theme-icon theme-icon--moon" aria-hidden="true"><use href="#icon-moon"/></svg>
             <svg class="theme-icon theme-icon--sun" aria-hidden="true"><use href="#icon-sun"/></svg>

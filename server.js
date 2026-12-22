@@ -45,6 +45,15 @@ const HOST = process.env.HOST || '127.0.0.1';
 const DATA_FILE = path.resolve(process.env.DATA_FILE || path.join(ROOT, 'data', 'tasks.json'));
 const DATA_PROVIDER = (process.env.DATA_PROVIDER || 'local').toLowerCase();
 const GOOGLE_DRIVE_FILE_ID = process.env.GOOGLE_DRIVE_FILE_ID || '1DG2XqBVOncf0q8Y7gXQjhsqzQe7xWUXf';
+const CORS_ORIGINS = new Set(
+  (process.env.CORS_ORIGINS || '')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean),
+);
+const APP_PASSWORD = process.env.APP_PASSWORD || '';
+const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
+const sessions = new Map();
 const GOOGLE_SERVICE_ACCOUNT_EMAIL = process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL || '';
 const GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY = process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY || '';
 const GOOGLE_SERVICE_ACCOUNT_JSON = process.env.GOOGLE_SERVICE_ACCOUNT_JSON || '';
@@ -632,6 +641,38 @@ function sendError(res, status, message) {
   sendJson(res, status, { error: message });
 }
 
+function passwordsMatch(candidate) {
+  const expectedHash = crypto.createHash('sha256').update(APP_PASSWORD).digest();
+  const candidateHash = crypto.createHash('sha256').update(candidate).digest();
+  return crypto.timingSafeEqual(expectedHash, candidateHash);
+}
+
+function bearerToken(req) {
+  const match = /^Bearer ([A-Za-z0-9_-]+)$/.exec(req.headers.authorization || '');
+  return match ? match[1] : '';
+}
+
+function validSession(req) {
+  const token = bearerToken(req);
+  const expiresAt = sessions.get(token);
+  if (!expiresAt) return false;
+  if (expiresAt <= Date.now()) {
+    sessions.delete(token);
+    return false;
+  }
+  return true;
+}
+
+function createSession() {
+  const now = Date.now();
+  for (const [token, expiresAt] of sessions) {
+    if (expiresAt <= now) sessions.delete(token);
+  }
+  const token = crypto.randomBytes(32).toString('base64url');
+  sessions.set(token, now + SESSION_TTL_MS);
+  return token;
+}
+
 function readJsonBody(req) {
   return new Promise((resolve, reject) => {
     const chunks = [];
@@ -682,6 +723,30 @@ function readJsonBody(req) {
 
 async function handleApi(req, res, url) {
   const { pathname } = url;
+
+  if (pathname === '/api/health' && req.method === 'GET') {
+    return sendJson(res, 200, { status: 'ok' });
+  }
+
+  if (pathname === '/api/login') {
+    if (req.method !== 'POST') {
+      res.setHeader('Allow', 'POST');
+      return sendError(res, 405, 'Método não permitido.');
+    }
+    if (!APP_PASSWORD) {
+      return sendError(res, 503, 'O login ainda não foi configurado.');
+    }
+    const body = await readJsonBody(req);
+    if (typeof body.password !== 'string' || !passwordsMatch(body.password)) {
+      return sendError(res, 401, 'Senha incorreta.');
+    }
+    return sendJson(res, 200, { token: createSession() });
+  }
+
+  if (pathname === '/api/logout' && req.method === 'POST') {
+    sessions.delete(bearerToken(req));
+    return sendJson(res, 200, { status: 'ok' });
+  }
 
   // GET /api/tasks — lista todas as tarefas na ordem salva
   // POST /api/tasks — cria uma nova tarefa no topo da lista
@@ -829,6 +894,7 @@ const STATIC_FILES = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
   ['/index.html', ['index.html', 'text/html; charset=utf-8']],
   ['/styles.css', ['styles.css', 'text/css; charset=utf-8']],
+  ['/config.js', ['config.js', 'text/javascript; charset=utf-8']],
   ['/app.js', ['app.js', 'text/javascript; charset=utf-8']],
   ['/theme.js', ['theme.js', 'text/javascript; charset=utf-8']],
   ['/favicon.svg', ['favicon.svg', 'image/svg+xml; charset=utf-8']],
@@ -956,7 +1022,33 @@ async function handleRequest(req, res) {
     return sendText(res, 400, 'Endereço inválido.');
   }
 
+  const origin = req.headers.origin;
+  if (origin && origin !== url.origin) {
+    if (!CORS_ORIGINS.has(origin)) {
+      return sendError(res, 403, 'Origem não autorizada.');
+    }
+
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, PUT, DELETE, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
+    res.setHeader('Access-Control-Max-Age', '600');
+
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204);
+      res.end();
+      return;
+    }
+  }
+
   if (url.pathname === '/api' || url.pathname.startsWith('/api/')) {
+    const isPublicRoute =
+      (url.pathname === '/api/health' && req.method === 'GET') ||
+      (url.pathname === '/api/login' && req.method === 'POST');
+    if (APP_PASSWORD && !isPublicRoute && !validSession(req)) {
+      return sendError(res, 401, 'Sua sessão expirou. Entre novamente.');
+    }
+
     try {
       await queueApiOperation(() => handleApi(req, res, url));
     } catch (error) {
@@ -1000,6 +1092,12 @@ server.on('error', (error) => {
 });
 
 async function startServer() {
+  if (process.env.NODE_ENV === 'production' && APP_PASSWORD.length < 16) {
+    console.error('[servidor] Configure APP_PASSWORD com pelo menos 16 caracteres antes de iniciar em produção.');
+    process.exit(1);
+    return;
+  }
+
   try {
     await ensureDatabase();
     await migrateDatabase();

@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-22T12:52:37.311Z",
+  "tasks": [
+    {
+      "id": "6499eaf6-f347-4117-8c80-bb65da69818c",
+      "title": "Teste de tarefa____",
+      "notes": "Este é um exemplo.",
+      "urgent": false,
+      "done": true,
+      "date": "2026-12-22",
+      "createdAt": "2026-12-22T11:16:05.959Z",
+      "updatedAt": "2026-12-22T12:52:37.311Z",
+      "link": "https://www.google.com/"
+    }
+  ]
+}
