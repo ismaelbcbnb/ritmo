@@ -4727,3 +4727,89 @@ input[type="date"][aria-invalid="true"] {
     padding: 14px;
   }
 }
+
+@media (max-width: 520px) {
+  .app-shell {
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+
+  .sidebar {
+    overflow: visible;
+  }
+
+  .area-nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .area-nav-item {
+    justify-content: center;
+    min-height: 44px;
+    padding: 8px 10px;
+  }
+
+  .main {
+    flex: 1;
+    min-height: auto;
+    overflow: visible;
+    padding-bottom: 24px;
+  }
+
+  .main-header {
+    gap: 14px;
+  }
+
+  .header-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .header-utilities {
+    order: 2;
+    align-self: auto;
+  }
+
+  .header-actions .btn-new {
+    order: 1;
+    min-height: 48px;
+  }
+
+  .main-view-stage {
+    display: block;
+    flex: 1;
+  }
+
+  .main-view {
+    height: auto;
+    overflow: visible;
+  }
+
+  .main-view.main-view--inactive {
+    display: none;
+  }
+
+  #tasksPage.main-view--inactive {
+    display: none;
+  }
+
+  #tasksPage,
+  .tasks-panel,
+  .task-list {
+    flex: none;
+    min-height: auto;
+  }
+
+  .task-list {
+    overflow: visible;
+  }
+
+  .main-footer {
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+}

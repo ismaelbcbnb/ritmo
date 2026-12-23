@@ -958,3 +958,50 @@
     padding: 0;
   }
 }
+
+@media (max-width: 520px) {
+  .deliveries-page {
+    height: auto;
+    grid-template-rows: none;
+    align-content: start;
+  }
+
+  .delivery-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .delivery-search {
+    order: -1;
+    flex: 0 0 100%;
+    min-height: 48px;
+  }
+
+  .delivery-filter {
+    flex: 1 1 calc(50% - 4px);
+  }
+
+  .delivery-select-control--field .delivery-select-trigger {
+    min-height: 44px;
+  }
+
+  .delivery-list-heading {
+    align-items: center;
+  }
+
+  .delivery-list-title {
+    gap: 6px;
+  }
+
+  .delivery-export {
+    flex: none;
+    min-height: 44px;
+  }
+
+  .delivery-table-wrap {
+    min-height: 180px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-gutter: auto;
+  }
+}
