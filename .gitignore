@@ -5,3 +5,4 @@ credentials/
 node_modules/
 *.pem
 *.p12
+data/ritmo-merged.json

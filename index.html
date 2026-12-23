@@ -3,14 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Ritmo — organize suas tarefas diárias, marque urgências e defina prioridades com calma.">
+  <meta name="description" content="Ritmo — organize tarefas diárias e acompanhe entregas da fábrica de software em um só lugar.">
   <meta name="theme-color" id="themeColor" content="#F4F1E9">
-  <title>Ritmo — Tarefas diárias</title>
+  <title>Ritmo</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="preload" href="./assets/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/fonts/instrument-serif-italic-latin.woff2" as="font" type="font/woff2" crossorigin>
   <script src="./theme.js"></script>
   <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./deliveries.css">
   <script src="./config.js"></script>
   <script src="./app.js" defer></script>
 </head>
@@ -24,6 +25,8 @@
       <symbol id="icon-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/></symbol>
       <symbol id="icon-flag" viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 5.2c2.1-1.4 4.2-1.4 6.5-.2 2.2 1.1 4.3 1.2 7.5-.2v8.7c-3.2 1.4-5.3 1.3-7.5.2-2.3-1.2-4.4-1.2-6.5.2"/></symbol>
       <symbol id="icon-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8"/><path d="m8.2 12.3 2.6 2.6 5-5.4"/></symbol>
+      <symbol id="icon-shield" viewBox="0 0 24 24"><path d="M12 2.8 20 5.7v5.1c0 5-3.2 8.6-8 10.8-4.8-2.2-8-5.8-8-10.8V5.7l8-2.9Z"/></symbol>
+      <symbol id="icon-shield-check" viewBox="0 0 24 24"><path d="M12 2.8 20 5.7v5.1c0 5-3.2 8.6-8 10.8-4.8-2.2-8-5.8-8-10.8V5.7l8-2.9Z"/><path d="m8.3 12.1 2.4 2.4 5-5"/></symbol>
       <symbol id="icon-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5m0 0-6 6m6-6 6 6"/></symbol>
       <symbol id="icon-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14m0 0-6-6m6 6 6-6"/></symbol>
       <symbol id="icon-pencil" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/><path d="m14.5 5.5 3 3"/></symbol>
@@ -45,21 +48,46 @@
       <symbol id="icon-calendar-today" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 9.6h17M8 3v4M16 3v4"/><circle cx="12" cy="15" r="2.2"/></symbol>
       <symbol id="icon-link" viewBox="0 0 24 24"><path d="M10.3 13.7a4.2 4.2 0 0 0 5.9 0l2.7-2.7a4.2 4.2 0 0 0-5.9-5.9l-1.2 1.2"/><path d="M13.7 10.3a4.2 4.2 0 0 0-5.9 0l-2.7 2.7a4.2 4.2 0 0 0 5.9 5.9l1.2-1.2"/></symbol>
       <symbol id="icon-external" viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 13.5V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4.5"/></symbol>
+      <symbol id="icon-logout" viewBox="0 0 24 24"><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></symbol>
     </defs>
   </svg>
 
   <section class="auth-screen" id="authScreen" aria-labelledby="loginTitle" hidden>
     <div class="auth-card">
-      <div class="auth-brand">ritmo<span>.</span></div>
-      <p class="eyebrow">Tarefas diárias</p>
-      <h1 id="loginTitle">Entre no seu Ritmo</h1>
-      <p class="auth-description">Digite sua senha para acessar suas tarefas.</p>
-      <form id="loginForm">
-        <label for="loginPassword">Senha</label>
-        <input type="password" id="loginPassword" name="password" autocomplete="current-password" required>
-        <div class="form-error" id="loginError" role="alert" hidden></div>
-        <button type="submit" class="btn btn-primary" id="loginSubmitBtn">Entrar</button>
-      </form>
+      <div class="auth-content">
+        <div class="auth-brand">ritmo<span>.</span></div>
+        <p class="eyebrow">Entregas e Tarefas</p>
+        <h1 id="loginTitle">Tudo no seu Ritmo</h1>
+        <p class="auth-description">Organize o dia e acompanhe cada entrega em um só lugar.</p>
+        <form id="loginForm">
+          <label for="loginPassword">Senha</label>
+          <input type="password" id="loginPassword" name="password" autocomplete="current-password" required>
+          <div class="form-error" id="loginError" role="alert" hidden></div>
+          <button type="submit" class="btn btn-primary" id="loginSubmitBtn">Entrar</button>
+        </form>
+      </div>
+      <aside class="auth-preview" aria-hidden="true">
+        <div class="auth-preview-head">
+          <span class="auth-preview-mark"><svg><use href="#icon-list"/></svg></span>
+          <span>Seu espaço de trabalho</span>
+          <span class="auth-preview-dots">•••</span>
+        </div>
+        <div class="auth-preview-section">
+          <span class="auth-preview-label">TAREFAS</span>
+          <div class="auth-preview-task"><i></i><span>Planejar o próximo passo</span><b>Hoje</b></div>
+          <div class="auth-preview-task"><i></i><span>Revisar prioridades</span><b>A seguir</b></div>
+        </div>
+        <div class="auth-preview-section auth-preview-deliveries">
+          <div class="auth-preview-title">
+            <span class="auth-preview-mark"><svg><use href="#icon-database"/></svg></span>
+            <span>Entregas</span>
+            <b>3 em foco</b>
+          </div>
+          <div class="auth-preview-delivery"><span class="auth-preview-status"></span><span>Entrega #1538948</span><b>Validada</b></div>
+          <div class="auth-preview-delivery"><span class="auth-preview-status is-pending"></span><span>Entrega #1538908</span><b>Pendente</b></div>
+        </div>
+        <span class="auth-preview-caption">Clareza para o que vem agora.</span>
+      </aside>
     </div>
   </section>
 
@@ -77,7 +105,7 @@
           </span>
           <span class="brand-text">
             <span class="brand-name">ritmo<span class="brand-dot">.</span></span>
-            <span class="brand-tagline">tarefas diárias</span>
+            <span class="brand-tagline">entregas e tarefas</span>
           </span>
         </div>
 
@@ -90,27 +118,15 @@
         </div>
       </div>
 
-      <nav class="side-nav" aria-label="Filtrar tarefas">
-        <p class="nav-label">Visão geral</p>
-        <button type="button" class="nav-item is-active" data-filter="all" aria-current="true">
+      <nav class="area-nav" aria-label="Áreas do Ritmo">
+        <p class="nav-label">Aplicativos</p>
+        <button type="button" class="area-nav-item is-active" data-view="deliveries" aria-current="page">
+          <span class="nav-icon" aria-hidden="true"><svg><use href="#icon-database"/></svg></span>
+          <span>Entregas</span>
+        </button>
+        <button type="button" class="area-nav-item" data-view="tasks" aria-current="false">
           <span class="nav-icon" aria-hidden="true"><svg><use href="#icon-list"/></svg></span>
-          <span class="nav-text">Todas as tarefas</span>
-          <span class="nav-count" data-count="all">0</span>
-        </button>
-        <button type="button" class="nav-item" data-filter="pending" aria-current="false">
-          <span class="nav-icon" aria-hidden="true"><svg><use href="#icon-circle"/></svg></span>
-          <span class="nav-text">Para fazer</span>
-          <span class="nav-count" data-count="pending">0</span>
-        </button>
-        <button type="button" class="nav-item" data-filter="urgent" aria-current="false">
-          <span class="nav-icon" aria-hidden="true"><svg><use href="#icon-flag"/></svg></span>
-          <span class="nav-text">Urgentes</span>
-          <span class="nav-count" data-count="urgent">0</span>
-        </button>
-        <button type="button" class="nav-item" data-filter="done" aria-current="false">
-          <span class="nav-icon" aria-hidden="true"><svg><use href="#icon-check-circle"/></svg></span>
-          <span class="nav-text">Concluídas</span>
-          <span class="nav-count" data-count="done">0</span>
+          <span>Tarefas</span>
         </button>
       </nav>
 
@@ -182,6 +198,28 @@
         <span class="progress-blob progress-blob--one" aria-hidden="true"></span>
         <span class="progress-blob progress-blob--two" aria-hidden="true"></span>
       </section>
+
+      <section class="side-progress delivery-progress sidebar-view--inactive" id="deliveryProgress" aria-labelledby="deliveryProgressTitle" aria-hidden="true" inert>
+        <div class="progress-head">
+          <h2 id="deliveryProgressTitle">Ritmo das entregas</h2>
+          <svg class="progress-sparkle" aria-hidden="true"><use href="#icon-sparkle"/></svg>
+        </div>
+        <div class="progress-body">
+          <div class="progress-ring is-empty" id="deliveryProgressRing" role="img" aria-label="0% das entregas recebidas validadas">
+            <svg viewBox="0 0 92 92" aria-hidden="true" focusable="false">
+              <circle class="ring-track" cx="46" cy="46" r="37"/>
+              <circle class="ring-fill" id="deliveryRingFill" cx="46" cy="46" r="37" transform="rotate(-90 46 46)"/>
+            </svg>
+            <strong id="deliveryProgressPercent">0%</strong>
+          </div>
+          <div class="progress-copy">
+            <p class="progress-count" id="deliveryProgressCount">0 de 0 entregas validadas</p>
+            <p class="progress-msg" id="deliveryProgressMsg">Marque entregas como entregues para acompanhar as validações.</p>
+          </div>
+        </div>
+        <span class="progress-blob progress-blob--one" aria-hidden="true"></span>
+        <span class="progress-blob progress-blob--two" aria-hidden="true"></span>
+      </section>
     </aside>
 
     <!-- Conteúdo principal -->
@@ -194,23 +232,110 @@
             <span class="eyebrow-sep" aria-hidden="true">·</span>
             <span id="headerDate">terça-feira, 22 de dezembro</span>
           </p>
-          <h1>O que vamos fazer <em id="headlineEm">hoje?</em></h1>
-          <p class="header-sub">Organize o seu dia no seu ritmo — uma tarefa de cada vez.</p>
+          <h1><span id="headingStart">O que vamos fazer</span> <em id="headlineEm">hoje?</em></h1>
+          <p class="header-sub" id="headerSub">Organize o seu dia no seu ritmo — uma tarefa de cada vez.</p>
         </div>
         <div class="header-actions">
-          <button type="button" class="btn btn-ghost" id="logoutBtn" hidden>Sair</button>
-          <button type="button" class="theme-toggle" id="themeToggle" aria-label="Alternar entre modo claro e escuro" title="Alternar entre modo claro e escuro">
-            <svg class="theme-icon theme-icon--moon" aria-hidden="true"><use href="#icon-moon"/></svg>
-            <svg class="theme-icon theme-icon--sun" aria-hidden="true"><use href="#icon-sun"/></svg>
-          </button>
+          <div class="header-utilities">
+            <button type="button" class="theme-toggle" id="themeToggle" aria-label="Alternar entre modo claro e escuro" title="Alternar entre modo claro e escuro">
+              <svg class="theme-icon theme-icon--moon" aria-hidden="true"><use href="#icon-moon"/></svg>
+              <svg class="theme-icon theme-icon--sun" aria-hidden="true"><use href="#icon-sun"/></svg>
+            </button>
+            <button type="button" class="theme-toggle logout-toggle" id="logoutBtn" aria-label="Sair" title="Sair" hidden>
+              <svg aria-hidden="true"><use href="#icon-logout"/></svg>
+            </button>
+          </div>
           <button type="button" class="btn btn-primary btn-new" id="openAddBtn">
             <svg aria-hidden="true"><use href="#icon-plus"/></svg>
             <span>Nova tarefa</span>
           </button>
+          <button type="button" class="btn btn-primary btn-new" id="deliveryAddBtn" hidden>
+            <svg aria-hidden="true"><use href="#icon-plus"/></svg>
+            <span>Nova entrega</span>
+          </button>
         </div>
       </header>
 
+      <div class="main-view-stage">
+      <section class="deliveries-page main-view" id="deliveriesPage" aria-labelledby="deliveriesTitle" aria-hidden="false">
+        <div class="delivery-summary" id="deliverySummary" aria-label="Resumo das entregas"></div>
+        <div class="delivery-toolbar">
+          <fieldset class="delivery-filter">
+            <legend>Mês</legend>
+            <select id="deliveryMonthFilter"></select>
+          </fieldset>
+          <fieldset class="delivery-filter">
+            <legend>Sistema</legend>
+            <select id="deliverySystemFilter"></select>
+          </fieldset>
+          <fieldset class="delivery-filter">
+            <legend>Entrega</legend>
+            <select id="deliveryStatusFilter">
+              <option value="all">Todas as entregas</option>
+              <option value="delivered">Entregues</option>
+              <option value="pending">Pendentes</option>
+            </select>
+          </fieldset>
+          <fieldset class="delivery-filter">
+            <legend>Validação</legend>
+            <select id="deliveryValidationFilter">
+              <option value="all">Todas as validações</option>
+              <option value="validated">Validadas</option>
+              <option value="pending">Pendentes</option>
+            </select>
+          </fieldset>
+          <label class="delivery-search">
+            <span class="sr-only">Buscar entrega, card ou sistema</span>
+            <svg aria-hidden="true"><use href="#icon-list"/></svg>
+            <input id="deliverySearch" type="search" placeholder="Buscar card, entrega ou sistema">
+          </label>
+        </div>
+        <div class="delivery-list-heading">
+          <div class="delivery-list-title">
+            <h2 id="deliveriesTitle">Lista de entregas</h2>
+            <span class="delivery-count" id="deliveryCount">0</span>
+            <span class="delivery-period" id="deliveryPeriod">
+              <svg aria-hidden="true"><use href="#icon-calendar"/></svg>
+              <span>Todos os meses</span>
+            </span>
+          </div>
+          <button type="button" class="btn btn-ghost delivery-export" id="deliveryExportBtn">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="13" height="16" rx="2"/><path d="M8 7h5M8 11h5M8 15h3M17 7h3v14H8v-2"/></svg>
+            <span>Exportar PDF</span>
+          </button>
+        </div>
+        <p class="delivery-message" id="deliveryMessage" role="status" aria-live="polite"></p>
+        <div class="delivery-table-wrap">
+          <table class="delivery-table">
+            <thead>
+              <tr>
+                <th><button type="button" data-sort="numCard">Card <span aria-hidden="true"></span></button></th>
+                <th><button type="button" data-sort="sistema">Sistema <span aria-hidden="true"></span></button></th>
+                <th><button type="button" data-sort="numContagem">Entrega <span aria-hidden="true"></span></button></th>
+                <th><button type="button" data-sort="pontosDeFuncao">Pontos de função <span aria-hidden="true"></span></button></th>
+                <th><button type="button" data-sort="mes">Mês <span aria-hidden="true"></span></button></th>
+                <th><button type="button" data-sort="entregue">Entregue <span aria-hidden="true"></span></button></th>
+                <th><button type="button" data-sort="validado">Validada <span aria-hidden="true"></span></button></th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody id="deliveryRows"></tbody>
+          </table>
+          <div class="delivery-empty" id="deliveryEmpty" hidden>Nenhuma entrega corresponde aos filtros selecionados.</div>
+        </div>
+        <section id="deliveryPrintView" class="delivery-print" hidden></section>
+      </section>
+
+      <div class="main-view main-view--inactive" id="tasksPage" aria-hidden="true" inert>
       <section class="stats" aria-label="Resumo do período selecionado">
+        <button type="button" class="stat stat--all" data-filter="all" aria-pressed="false">
+          <span class="stat-top">
+            <span class="stat-label">Todas</span>
+            <span class="stat-icon" aria-hidden="true"><svg><use href="#icon-list"/></svg></span>
+          </span>
+          <span class="stat-value"><strong data-stat="all">0</strong><span class="stat-unit" data-stat-unit="all">tarefas</span></span>
+          <span class="stat-note" data-stat-note="all">no período</span>
+        </button>
         <button type="button" class="stat stat--pending" data-filter="pending" aria-pressed="false">
           <span class="stat-top">
             <span class="stat-label">Para fazer</span>
@@ -250,22 +375,16 @@
             </div>
             <p class="list-hint" id="listHint">Use as setas para definir o que vem primeiro.</p>
           </div>
-          <span class="order-pill" id="orderPill" title="A ordem é salva automaticamente">
-            <svg aria-hidden="true"><use href="#icon-list"/></svg>
-            Ordem manual
-          </span>
         </div>
 
         <div id="taskList" class="task-list"></div>
       </section>
 
+      </div>
+      </div>
       <footer class="main-footer">
-        <p class="footer-tip"><kbd>N</kbd><span>para criar uma tarefa</span></p>
-        <p class="footer-storage">
-          <svg aria-hidden="true"><use href="#icon-database"/></svg>
-          <span>Dados salvos em</span>
-          <code>data/tasks.json</code>
-        </p>
+        <p class="footer-tip"><kbd>T</kbd><span>para criar uma tarefa</span></p>
+        <p class="footer-tip"><kbd>E</kbd><span>para criar uma entrega</span></p>
       </footer>
     </main>
   </div>
@@ -349,6 +468,70 @@
     </div>
   </dialog>
 
+  <dialog class="modal" id="deliveryDialog" aria-labelledby="deliveryDialogTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <span class="modal-eyebrow">Entregas</span>
+          <h2 id="deliveryDialogTitle">Nova entrega</h2>
+          <p class="modal-desc">Registre os dados de acompanhamento e validação.</p>
+        </div>
+        <button type="button" class="icon-btn modal-close" data-close-delivery-dialog aria-label="Fechar janela">
+          <svg aria-hidden="true"><use href="#icon-x"/></svg>
+        </button>
+      </div>
+      <form id="deliveryForm" novalidate>
+        <div class="delivery-form-grid">
+          <label class="field"><span>Número do card</span><input id="deliveryCard" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="16" autocomplete="off" required></label>
+          <label class="field"><span>Número da entrega</span><input id="deliveryNumber" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="16" autocomplete="off" required></label>
+          <label class="field"><span>Pontos de função</span><input id="deliveryPoints" type="text" inputmode="decimal" pattern="[0-9]+([.,][0-9]{0,2})?|[.,][0-9]{1,2}" maxlength="20" autocomplete="off" required></label>
+          <div class="field delivery-select-field"><span>Mês de referência</span><select id="deliveryMonth" required></select></div>
+          <label class="field delivery-link-field" id="deliveryLinkField" hidden>
+            <span>Link da entrega <small class="optional">opcional</small></span>
+            <input id="deliveryLink" type="url" inputmode="url" placeholder="https://">
+          </label>
+        </div>
+        <p class="form-error" id="deliveryFormError" role="alert" hidden></p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" data-close-delivery-dialog>Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="deliverySaveBtn">Adicionar entrega</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <dialog class="modal modal--confirm" id="deliveryMonthDialog" aria-labelledby="deliveryMonthTitle">
+    <div class="modal-card modal-card--confirm">
+      <button type="button" class="icon-btn modal-close" data-close-month-dialog aria-label="Fechar janela">
+        <svg aria-hidden="true"><use href="#icon-x"/></svg>
+      </button>
+      <h2 id="deliveryMonthTitle">Alterar mês de referência</h2>
+      <p class="confirm-desc">Escolha o novo mês para esta entrega.</p>
+      <div class="field delivery-select-field"><span>Mês de referência</span><select id="deliveryMonthChange"></select></div>
+      <div class="form-error" id="deliveryMonthError" role="alert" hidden></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" data-close-month-dialog>Cancelar</button>
+        <button type="button" class="btn btn-primary" id="deliveryMonthSaveBtn">Salvar mês</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="modal modal--confirm" id="deliveryDeleteDialog" aria-labelledby="deliveryDeleteTitle">
+    <div class="modal-card modal-card--confirm">
+      <button type="button" class="icon-btn modal-close" data-close-delete-delivery aria-label="Fechar janela">
+        <svg aria-hidden="true"><use href="#icon-x"/></svg>
+      </button>
+      <div class="confirm-icon" aria-hidden="true"><svg><use href="#icon-trash"/></svg></div>
+      <h2 id="deliveryDeleteTitle">Excluir esta entrega?</h2>
+      <p class="confirm-desc">A entrega <strong id="deliveryDeleteNumber"></strong> será removida.</p>
+      <p class="form-error" id="deliveryDeleteError" role="alert" hidden></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" data-close-delete-delivery>Cancelar</button>
+        <button type="button" class="btn btn-danger" id="deliveryDeleteConfirm">Excluir entrega</button>
+      </div>
+    </div>
+  </dialog>
+
   <!-- Modal de confirmação de exclusão -->
   <dialog class="modal modal--confirm" id="deleteDialog" aria-labelledby="deleteDialogTitle" aria-describedby="deleteDialogDesc">
     <div class="modal-card modal-card--confirm">
@@ -380,5 +563,6 @@
   </div>
 
   <div class="sr-only" id="srAnnouncer" aria-live="polite" aria-atomic="true"></div>
+  <script src="./deliveries.js" defer></script>
 </body>
 </html>

@@ -278,6 +278,7 @@ function serializeDatabase(db) {
     version: 1,
     updatedAt: new Date().toISOString(),
     tasks: db.tasks,
+    deliveries: db.deliveries || [],
   };
   return `${JSON.stringify(payload, null, 2)}\n`;
 }
@@ -530,7 +531,13 @@ async function readDatabase() {
     throw new HttpError(500, 'O arquivo de dados está em um formato inesperado.');
   }
 
-  return { tasks: list.filter((task) => task && typeof task === 'object' && !Array.isArray(task)).map(normalizeStoredTask) };
+  const deliveries = !Array.isArray(parsed) && Array.isArray(parsed.deliveries)
+    ? parsed.deliveries.filter((delivery) => delivery && typeof delivery === 'object' && !Array.isArray(delivery))
+    : [];
+  return {
+    tasks: list.filter((task) => task && typeof task === 'object' && !Array.isArray(task)).map(normalizeStoredTask),
+    deliveries,
+  };
 }
 
 /** Garante que tarefas antigas tenham data e link no formato atual do JSON. */
@@ -548,7 +555,7 @@ async function migrateDatabase() {
 
   if (changed) {
     console.log('[banco] Atualizando campos de tarefas antigas...');
-    await writeDatabase({ tasks });
+    await writeDatabase({ ...db, tasks });
   }
 }
 
@@ -593,6 +600,113 @@ function parseBoolean(value, field) {
     throw new HttpError(400, `O campo "${field}" deve ser verdadeiro ou falso.`);
   }
   return value;
+}
+
+const DELIVERY_MONTHS = [
+  'Janeiro',
+  'Fevereiro',
+  'Março',
+  'Abril',
+  'Maio',
+  'Junho',
+  'Julho',
+  'Agosto',
+  'Setembro',
+  'Outubro',
+  'Novembro',
+  'Dezembro',
+];
+const DELIVERY_LINK_PREFIX =
+  'https://s2clmg01/ccm/web/projects/%5BPA%5D%20Gest%C3%A3o%20de%20Contratos#action=com.ibm.team.workitem.viewWorkItem&id=';
+
+function isValidDeliveryMonthThroughNextMonth(value) {
+  if (typeof value !== 'string') return false;
+  const [name, yearValue, extra] = value.split('/');
+  const month = DELIVERY_MONTHS.indexOf(name) + 1;
+  const year = Number(yearValue);
+  if (extra !== undefined || month < 1 || !Number.isInteger(year) || year < 1) return false;
+  const now = new Date();
+  return year * 12 + month <= now.getFullYear() * 12 + now.getMonth() + 2;
+}
+
+function requiredDeliveryInteger(value, field) {
+  const parsed = Number(value);
+  if (!Number.isSafeInteger(parsed) || parsed < 0) {
+    throw new HttpError(400, `"${field}" precisa ser um número inteiro não negativo.`);
+  }
+  return parsed;
+}
+
+function requiredDeliveryNumber(value, field) {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed) || parsed < 0) {
+    throw new HttpError(400, `"${field}" precisa ser um número não negativo.`);
+  }
+  return parsed;
+}
+
+function requiredDeliveryText(value, field, maxLength = 160) {
+  if (typeof value !== 'string' || !value.trim() || value.trim().length > maxLength) {
+    throw new HttpError(400, `"${field}" é obrigatório e deve ter até ${maxLength} caracteres.`);
+  }
+  return value.trim();
+}
+
+function parseDeliveryLink(value) {
+  if (value === undefined || value === null || value === '') return '';
+  if (typeof value !== 'string' || value.trim().length > 2000) {
+    throw new HttpError(400, 'O link deve ter até 2000 caracteres.');
+  }
+  const link = value.trim();
+  let url;
+  try {
+    url = new URL(link);
+  } catch {
+    throw new HttpError(400, 'Informe um link http:// ou https:// válido.');
+  }
+  if (!['http:', 'https:'].includes(url.protocol) || !url.hostname) {
+    throw new HttpError(400, 'O link deve usar http:// ou https://.');
+  }
+  return link;
+}
+
+function parseDelivery(body, current = null) {
+  const countNumber = requiredDeliveryInteger(
+    body.numContagem ?? current?.numContagem,
+    'numContagem',
+  );
+  const delivery = {
+    idContagem: current?.idContagem ?? 0,
+    numCard: requiredDeliveryInteger(body.numCard ?? current?.numCard, 'numCard'),
+    numContagem: countNumber,
+    pontosDeFuncao: requiredDeliveryNumber(
+      body.pontosDeFuncao ?? current?.pontosDeFuncao,
+      'pontosDeFuncao',
+    ),
+    sistema: current
+      ? requiredDeliveryText(body.sistema ?? current.sistema, 'sistema', 32).toUpperCase()
+      : 'S635',
+    validado: parseBoolean(body.validado ?? current?.validado, 'validado'),
+    entregue: parseBoolean(body.entregue ?? current?.entregue, 'entregue'),
+    link: current
+      ? parseDeliveryLink(body.link ?? current.link ?? '')
+      : `${DELIVERY_LINK_PREFIX}${countNumber}`,
+    mes: requiredDeliveryText(body.mes ?? current?.mes, 'mes', 40),
+  };
+  if (delivery.validado && !delivery.entregue) {
+    throw new HttpError(400, 'Marque a entrega antes de validá-la.');
+  }
+  if (!isValidDeliveryMonthThroughNextMonth(delivery.mes)) {
+    throw new HttpError(400, 'Selecione um mês/ano válido até o próximo mês.');
+  }
+  return delivery;
+}
+
+function nextDeliveryId(deliveries) {
+  return deliveries.reduce(
+    (max, delivery) => Math.max(max, Number(delivery.idContagem) || 0),
+    0,
+  ) + 1;
 }
 
 function normalizeRestoreTask(value) {
@@ -748,6 +862,57 @@ async function handleApi(req, res, url) {
     return sendJson(res, 200, { status: 'ok' });
   }
 
+  if (pathname === '/api/deliveries') {
+    if (req.method === 'GET') {
+      const db = await readDatabase();
+      return sendJson(res, 200, { deliveries: db.deliveries });
+    }
+
+    if (req.method === 'POST') {
+      const body = await readJsonBody(req);
+      const db = await readDatabase();
+      const delivery = {
+        ...parseDelivery(body),
+        idContagem: nextDeliveryId(db.deliveries),
+      };
+      db.deliveries.unshift(delivery);
+      await writeDatabase(db);
+      return sendJson(res, 201, { delivery, deliveries: db.deliveries });
+    }
+
+    res.setHeader('Allow', 'GET, POST');
+    return sendError(res, 405, 'Método não permitido.');
+  }
+
+  const deliveryMatch = pathname.match(/^\/api\/deliveries\/(\d+)$/);
+  if (deliveryMatch) {
+    const id = Number(deliveryMatch[1]);
+    if (req.method === 'PATCH') {
+      const body = await readJsonBody(req);
+      const db = await readDatabase();
+      const index = db.deliveries.findIndex((item) => Number(item.idContagem) === id);
+      if (index < 0) throw new HttpError(404, 'Entrega não encontrada.');
+      db.deliveries[index] = {
+        ...parseDelivery(body, db.deliveries[index]),
+        idContagem: db.deliveries[index].idContagem,
+      };
+      await writeDatabase(db);
+      return sendJson(res, 200, { delivery: db.deliveries[index] });
+    }
+
+    if (req.method === 'DELETE') {
+      const db = await readDatabase();
+      const index = db.deliveries.findIndex((item) => Number(item.idContagem) === id);
+      if (index < 0) throw new HttpError(404, 'Entrega não encontrada.');
+      const [delivery] = db.deliveries.splice(index, 1);
+      await writeDatabase(db);
+      return sendJson(res, 200, { delivery, deliveries: db.deliveries });
+    }
+
+    res.setHeader('Allow', 'PATCH, DELETE');
+    return sendError(res, 405, 'Método não permitido.');
+  }
+
   // GET /api/tasks — lista todas as tarefas na ordem salva
   // POST /api/tasks — cria uma nova tarefa no topo da lista
   if (pathname === '/api/tasks') {
@@ -896,7 +1061,9 @@ const STATIC_FILES = new Map([
   ['/styles.css', ['styles.css', 'text/css; charset=utf-8']],
   ['/config.js', ['config.js', 'text/javascript; charset=utf-8']],
   ['/app.js', ['app.js', 'text/javascript; charset=utf-8']],
+  ['/deliveries.js', ['deliveries.js', 'text/javascript; charset=utf-8']],
   ['/theme.js', ['theme.js', 'text/javascript; charset=utf-8']],
+  ['/deliveries.css', ['deliveries.css', 'text/css; charset=utf-8']],
   ['/favicon.svg', ['favicon.svg', 'image/svg+xml; charset=utf-8']],
 ]);
 
@@ -1116,7 +1283,11 @@ async function startServer() {
   });
 }
 
-startServer();
+if (require.main === module) {
+  startServer();
+}
+
+module.exports = { readDriveDatabase };
 
 function shutdown() {
   server.close(() => process.exit(0));

@@ -39,6 +39,7 @@
 
   const state = {
     tasks: [],
+    activeView: 'deliveries',
     filter: 'all',
     scope: 'day', // 'day' = um dia escolhido no calendário; 'month' = mês inteiro
     selectedDate: todayISO(),
@@ -590,6 +591,48 @@
     els.logoutBtn.hidden = false;
   }
 
+  function setActiveView(view) {
+    const showDeliveries = view === 'deliveries';
+    state.activeView = showDeliveries ? 'deliveries' : 'tasks';
+    els.main.classList.toggle('is-deliveries', showDeliveries);
+    for (const [page, active] of [
+      [els.tasksPage, !showDeliveries],
+      [els.deliveriesPage, showDeliveries],
+    ]) {
+      page.classList.toggle('main-view--inactive', !active);
+      page.inert = !active;
+      page.setAttribute('aria-hidden', String(!active));
+    }
+    els.openAddBtn.hidden = showDeliveries;
+    els.deliveryAddBtn.hidden = !showDeliveries;
+    for (const element of [
+      els.progressTitle.closest('.side-progress'),
+      els.deliveryProgress,
+    ]) {
+      const inactive = element === els.deliveryProgress ? !showDeliveries : showDeliveries;
+      element.classList.toggle('sidebar-view--inactive', inactive);
+      element.inert = inactive;
+      element.setAttribute('aria-hidden', String(inactive));
+    }
+    for (const button of els.areaNavItems) {
+      const active = button.dataset.view === state.activeView;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-current', active ? 'page' : 'false');
+    }
+
+    els.headingStart.textContent = showDeliveries ? 'Entregas' : 'O que vamos fazer';
+    els.headlineEm.textContent = showDeliveries ? 'em foco' : 'hoje?';
+    els.headerSub.textContent = showDeliveries
+      ? 'Acompanhe o que chegou e valide cada entrega no seu ritmo.'
+      : 'Organize o seu dia no seu ritmo — uma tarefa de cada vez.';
+    renderDate();
+    document.title = showDeliveries ? 'Ritmo — Entregas' : 'Ritmo — Tarefas diárias';
+
+    if (showDeliveries && window.RitmoDeliveries) {
+      window.RitmoDeliveries.activate();
+    }
+  }
+
   async function submitLogin(event) {
     event.preventDefault();
     els.loginError.hidden = true;
@@ -609,6 +652,7 @@
       sessionStorage.setItem(SESSION_KEY, data.token);
       els.loginForm.reset();
       hideAuthScreen();
+      setActiveView('deliveries');
       await loadTasks({ initial: true });
     } catch (error) {
       els.loginError.textContent = error.message || 'Não foi possível conectar ao servidor.';
@@ -627,6 +671,7 @@
     }
     sessionStorage.removeItem(SESSION_KEY);
     state.tasks = [];
+    if (window.RitmoDeliveries) window.RitmoDeliveries.reset();
     showAuthScreen();
   }
 
@@ -673,6 +718,10 @@
     }
 
     const statMeta = {
+      all: {
+        value: total,
+        note: 'no período',
+      },
       pending: {
         value: counts.pending,
         note:
@@ -745,7 +794,9 @@
     }
 
     // Título e selo do período
-    els.headlineEm.textContent = getHeadlineWord();
+    if (state.activeView === 'tasks') {
+      els.headlineEm.textContent = getHeadlineWord();
+    }
     els.periodPillText.textContent = getPeriodText();
     els.periodPill.title = monthView
       ? 'Mostrando todas as tarefas do mês'
@@ -756,7 +807,6 @@
     els.listTitle.textContent = FILTERS[state.filter].label;
     els.listHint.textContent = FILTERS[state.filter].hint;
     els.listCount.textContent = state.loading ? '…' : String(visibleCount);
-    els.orderPill.hidden = state.loading || Boolean(state.loadError) || visibleCount < 2;
 
     renderCalendar();
   }
@@ -1976,6 +2026,10 @@
     els.loginForm.addEventListener('submit', submitLogin);
     els.logoutBtn.addEventListener('click', logout);
 
+    for (const button of els.areaNavItems) {
+      button.addEventListener('click', () => setActiveView(button.dataset.view));
+    }
+
     for (const button of els.navItems) {
       button.addEventListener('click', () => setFilter(button.dataset.filter));
     }
@@ -2135,11 +2189,13 @@
     });
     els.toastClose.addEventListener('click', hideToast);
 
-    // Atalho de teclado: N cria uma nova tarefa
+    // Atalhos de teclado para criar tarefas e entregas
     document.addEventListener('keydown', (event) => {
       if (event.defaultPrevented || event.repeat) return;
       if (event.metaKey || event.ctrlKey || event.altKey) return;
-      if (event.key !== 'n' && event.key !== 'N') return;
+      const key = event.key.toLowerCase();
+      if (key !== 't' && key !== 'e') return;
+      if (els.appShell.hidden) return;
 
       const target = event.target;
       if (target instanceof Element) {
@@ -2149,7 +2205,8 @@
       if (document.querySelector('dialog[open]')) return;
 
       event.preventDefault();
-      openTaskDialog('create');
+      if (key === 't') openTaskDialog('create');
+      else els.deliveryAddBtn.click();
     });
   }
 
@@ -2159,6 +2216,13 @@
 
   function cacheElements() {
     els.appShell = document.querySelector('.app-shell');
+    els.main = document.getElementById('main');
+    els.sidebar = document.querySelector('.sidebar');
+    els.areaNavItems = Array.from(document.querySelectorAll('.area-nav-item'));
+    els.sidebarNote = document.querySelector('.sidebar-note');
+    els.deliveryProgress = document.getElementById('deliveryProgress');
+    els.tasksPage = document.getElementById('tasksPage');
+    els.deliveriesPage = document.getElementById('deliveriesPage');
     els.authScreen = document.getElementById('authScreen');
     els.loginForm = document.getElementById('loginForm');
     els.loginPassword = document.getElementById('loginPassword');
@@ -2170,6 +2234,7 @@
     els.navItems = Array.from(document.querySelectorAll('.nav-item[data-filter]'));
     els.statButtons = Array.from(document.querySelectorAll('.stat[data-filter]'));
     els.openAddBtn = document.getElementById('openAddBtn');
+    els.deliveryAddBtn = document.getElementById('deliveryAddBtn');
     els.themeToggle = document.getElementById('themeToggle');
     els.themeColor = document.getElementById('themeColor');
 
@@ -2194,6 +2259,8 @@
     els.dateFull = document.getElementById('dateFull');
 
     els.headlineEm = document.getElementById('headlineEm');
+    els.headingStart = document.getElementById('headingStart');
+    els.headerSub = document.getElementById('headerSub');
     els.ringFill = document.getElementById('ringFill');
     els.progressRing = document.getElementById('progressRing');
     els.progressPercent = document.getElementById('progressPercent');
@@ -2204,7 +2271,6 @@
     els.listTitle = document.getElementById('listTitle');
     els.listHint = document.getElementById('listHint');
     els.listCount = document.getElementById('listCount');
-    els.orderPill = document.getElementById('orderPill');
     els.periodPill = document.getElementById('periodPill');
     els.periodPillText = document.getElementById('periodPillText');
 
@@ -2255,6 +2321,7 @@
     setCalendarOpen(false);
     renderDate();
     bindEvents();
+    setActiveView('deliveries');
     loadTasks({ initial: true });
   }
 

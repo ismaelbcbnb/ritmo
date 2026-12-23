@@ -1,8 +1,8 @@
-# Ritmo — Tarefas diárias.
+# Ritmo — Tarefas e entregas
 
-Site de tarefas diárias com visual pastel e profissional. Permite criar, editar, concluir, excluir (com opção de desfazer), marcar tarefas como urgentes — alterando a cor do cartão — e priorizá-las manualmente com as setas para cima/baixo. Os dados podem ser armazenados em um JSON local ou em um arquivo JSON do Google Drive.
+Aplicação web para organizar tarefas diárias e acompanhar as entregas da fábrica de software em uma única interface. Tarefas e entregas compartilham um arquivo JSON local ou um arquivo JSON no Google Drive.
 
-Por padrão, os dados ficam em um banco de dados simples em JSON: **`data/tasks.json`**. Para usar o arquivo do Google Drive, siga a configuração abaixo.
+No modo local, os dados ficam em `data/tasks.json`. No modo Google Drive, o app usa o arquivo configurado em `GOOGLE_DRIVE_FILE_ID`. A estrutura combinada preserva `tasks` e guarda os registros de Entregas em `deliveries`.
 
 ## Como rodar
 
@@ -40,13 +40,27 @@ Formato:
       "createdAt": "2026-12-22T11:55:00.000Z",
       "updatedAt": "2026-12-22T11:55:00.000Z"
     }
+  ],
+  "deliveries": [
+    {
+      "idContagem": 181,
+      "numCard": 138667,
+      "numContagem": 1538998,
+      "pontosDeFuncao": 0.7,
+      "sistema": "S635",
+      "validado": true,
+      "entregue": true,
+      "link": "https://s2clmg01/ccm/web/projects/%5BPA%5D%20Gest%C3%A3o%20de%20Contratos#action=com.ibm.team.workitem.viewWorkItem&id=1538998",
+      "mes": "Dezembro/2026"
+    }
   ]
 }
 ```
 
 - A ordem das tarefas no site é exatamente a ordem do array `tasks`.
+- Entregas são mantidas separadamente no array `deliveries`; operações em uma coleção preservam a outra.
 - No modo local, as escritas são atômicas (arquivo temporário + renomeação) para evitar dados corrompidos.
-- Para fazer backup local, basta copiar `data/tasks.json`; no modo Google Drive, use o histórico de versões ou baixe uma cópia do arquivo.
+- Para fazer backup local, copie o arquivo JSON; no modo Google Drive, use o histórico de versões ou baixe uma cópia do arquivo.
 
 ### Usar um arquivo do Google Drive
 
@@ -65,6 +79,15 @@ npm start
 Para implantação, configure a conta de serviço no ambiente do servidor que executa o Node. As variáveis e Secrets do GitHub Actions não são transferidos para o processo de produção.
 
 O ID do link informado já é o padrão; `GOOGLE_DRIVE_FILE_ID` pode ser omitido para esse arquivo. O arquivo precisa ser um JSON comum com a estrutura `{"version":1,"tasks":[...]}`. Se a conta de serviço não conseguir ler o arquivo ou a autenticação falhar, o servidor não inicia e não troca silenciosamente para o banco local. Para voltar ao arquivo local, use `DATA_PROVIDER=local` ou remova essa variável.
+
+### Migrar os dados de Entregas para o JSON do Ritmo
+
+1. Configure no `.env` local a mesma conta de serviço e o mesmo `GOOGLE_DRIVE_FILE_ID` usados pelo Ritmo.
+2. Execute `npm run merge:deliveries`. O script **lê** o JSON atual do Drive, preserva a coleção de tarefas, junta os registros do antigo `entregas/dados.json` em `deliveries` e cria `data/ritmo-merged.json` localmente. Ele não grava no Drive.
+3. Revise e envie `data/ritmo-merged.json` como uma nova versão do arquivo JSON existente no Drive, preservando o mesmo ID. Não crie outro arquivo com um ID diferente, pois o backend usa o ID já configurado.
+4. Mantenha esse arquivo local privado: ele contém tarefas e links internos, e está excluído do Git. O projeto não envia essa cópia automaticamente.
+
+O merge para com erro se detectar IDs ou números de entrega duplicados, para evitar substituir silenciosamente registros.
 
 | Variável | Padrão | Descrição |
 | --- | --- | --- |
@@ -101,6 +124,8 @@ O backend permite chamadas do navegador somente a partir da origem GitHub Pages 
 - **Modo escuro:** botão **Modo escuro / Modo claro** no cabeçalho alterna o tema; a preferência fica salva no navegador e, sem escolha salva, o site segue o tema do sistema operacional.
 - **Acessibilidade:** navegação por teclado, foco visível, rótulos ARIA, anúncios para leitores de tela e respeito a `prefers-reduced-motion`.
 - **Responsivo:** layout adaptado para desktop, tablet e celular.
+- **Entregas:** filtros por mês, sistema, entrega e validação; busca; tabela ordenável; status; edição, exclusão e troca de mês; exportação para PDF com links clicáveis.
+- **Meses de referência:** gerados automaticamente em ordem cronológica do ano mais antigo de entrega até o próximo mês, sem CRUD ou lista de meses no JSON.
 
 ## API
 
@@ -112,6 +137,10 @@ O backend permite chamadas do navegador somente a partir da origem GitHub Pages 
 | `DELETE` | `/api/tasks/:id` | Exclui uma tarefa e devolve `{ task, index, tasks }` |
 | `PUT` | `/api/tasks/reorder` | Salva a ordem completa `{ ids: [...] }` |
 | `POST` | `/api/tasks/restore` | Restaura uma tarefa excluída `{ task, index }` |
+| `GET` | `/api/deliveries` | Lista as entregas |
+| `POST` | `/api/deliveries` | Cria entrega; sistema fixo `S635` e link automático |
+| `PATCH` | `/api/deliveries/:id` | Atualiza os campos da entrega |
+| `DELETE` | `/api/deliveries/:id` | Exclui uma entrega |
 
 Erros retornam JSON no formato `{ "error": "mensagem" }`.
 
@@ -147,5 +176,8 @@ Exemplo: `PORT=4000 npm start`.
 ├── app.js             # Interações, filtros, modais, priorização e integração com a API
 ├── favicon.svg
 ├── assets/fonts/      # DM Sans e Instrument Serif (arquivos locais)
-└── data/tasks.json    # Banco de dados JSON
+├── data/tasks.json    # Banco de dados local de desenvolvimento
+└── data/ritmo-merged.json # Snapshot combinado local, privado e não versionado
 ```
+
+Os testes da API e das regras de persistência rodam com `npm test`.
