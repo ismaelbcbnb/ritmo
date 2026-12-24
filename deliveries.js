@@ -25,6 +25,7 @@
     deliveries: [],
     loaded: false,
     loading: false,
+    calendarMonth: null,
     month: ALL,
     system: ALL,
     delivered: 'all',
@@ -61,19 +62,31 @@
     return `${MONTHS[date.getMonth()]}/${date.getFullYear()}`;
   }
 
+  function parseCalendarMonth(value) {
+    if (typeof value !== 'string' || !/^\d{4}-\d{2}$/.test(value)) return null;
+    const [year, month] = value.split('-').map(Number);
+    if (month < 1 || month > 12) return null;
+    return new Date(year, month - 1, 1);
+  }
+
   function createMonths() {
     const now = new Date();
     const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+    const calendarMonth = parseCalendarMonth(state.calendarMonth);
     const validDeliveryMonths = state.deliveries
       .map((delivery) => parseMonth(delivery.mes))
       .filter(Boolean);
-    const earliest = validDeliveryMonths.length
-      ? new Date(Math.min(...validDeliveryMonths.map((month) => month.getTime())))
+    const availableMonths = calendarMonth
+      ? [...validDeliveryMonths, calendarMonth]
+      : validDeliveryMonths;
+    const earliest = availableMonths.length
+      ? new Date(Math.min(...availableMonths.map((month) => month.getTime())))
       : new Date(now.getFullYear(), 0, 1);
     let month = new Date(earliest.getFullYear(), 0, 1);
-    if (month > nextMonth) month = new Date(now.getFullYear(), 0, 1);
+    if (month > nextMonth && !calendarMonth) month = new Date(now.getFullYear(), 0, 1);
+    const lastMonth = calendarMonth && calendarMonth > nextMonth ? calendarMonth : nextMonth;
     const options = [];
-    while (month <= nextMonth) {
+    while (month <= lastMonth) {
       options.push(monthLabel(month));
       month = new Date(month.getFullYear(), month.getMonth() + 1, 1);
     }
@@ -113,8 +126,10 @@
   }
 
   async function request(path, options = {}) {
+    const finishLoading = window.RitmoLoading.start();
+    try {
     const headers = { Accept: 'application/json' };
-    const token = sessionStorage.getItem(SESSION_KEY);
+    const token = localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY);
     if (token) headers.Authorization = `Bearer ${token}`;
     if (options.body !== undefined) headers['Content-Type'] = 'application/json';
     let response;
@@ -130,6 +145,7 @@
     const data = await response.json().catch(() => null);
     if (!response.ok) {
       if (response.status === 401) {
+        localStorage.removeItem(SESSION_KEY);
         sessionStorage.removeItem(SESSION_KEY);
         window.location.reload();
       }
@@ -138,6 +154,9 @@
         : `A operação falhou (HTTP ${response.status}).`);
     }
     return data;
+    } finally {
+      finishLoading();
+    }
   }
 
   function showMessage(message, isError = false) {
@@ -196,7 +215,7 @@
       ['Entregas', formatNumber(rows.length), 'itens no período', 'all', 'database'],
       ['Pontos de função', formatNumber(points), 'volume total', 'pending', 'sparkle'],
       ['Entregues', formatNumber(deliveredPoints), `${percent(deliveredPoints)}% dos pontos`, 'done', 'check-circle'],
-      ['Validados', formatNumber(validatedPoints), `${percent(validatedPoints)}% dos pontos`, 'urgent', 'check-circle'],
+      ['Validados', formatNumber(validatedPoints), `${percent(validatedPoints)}% dos pontos`, 'urgent', 'shield-check'],
     ];
     el.summary.innerHTML = cards.map(([title, value, detail, tone, icon]) => `
       <article class="stat delivery-summary-card stat--${tone}">
@@ -334,6 +353,7 @@
       el.systemFilter,
       el.statusFilter,
       el.validationFilter,
+      el.system,
       el.month,
       el.monthChange,
     ];
@@ -503,6 +523,14 @@
     el.card.value = delivery?.numCard ?? '';
     el.number.value = delivery?.numContagem ?? '';
     el.points.value = delivery?.pontosDeFuncao ?? '';
+    el.system.querySelectorAll('[data-existing-system]').forEach((option) => option.remove());
+    const currentSystem = delivery?.sistema;
+    if (currentSystem && !Array.from(el.system.options).some((option) => option.value === currentSystem)) {
+      const option = new Option(currentSystem, currentSystem);
+      option.dataset.existingSystem = 'true';
+      el.system.add(option);
+    }
+    el.system.value = currentSystem || '';
     el.month.innerHTML = createMonths().map((month) =>
       `<option value="${escapeHtml(month)}">${escapeHtml(month)}</option>`).join('');
     const defaultMonth = delivery?.mes || (createMonths().at(-1) || '');
@@ -528,6 +556,7 @@
       numCard: Number(el.card.value),
       numContagem: countNumber,
       pontosDeFuncao: Number(el.points.value.replace(',', '.')),
+      sistema: el.system.value,
       mes: el.month.value,
       entregue: Boolean(existingDelivery?.entregue),
       validado: Boolean(existingDelivery?.validado),
@@ -660,6 +689,14 @@
     });
     el.monthFilter.addEventListener('change', () => {
       state.month = el.monthFilter.value;
+      if (state.month !== ALL) {
+        const month = parseMonth(state.month);
+        if (month) {
+          window.RitmoCalendar?.setMonth(
+            `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, '0')}`,
+          );
+        }
+      }
       render();
     });
     el.systemFilter.addEventListener('change', () => {
@@ -770,6 +807,7 @@
     el.card = document.getElementById('deliveryCard');
     el.number = document.getElementById('deliveryNumber');
     el.points = document.getElementById('deliveryPoints');
+    el.system = document.getElementById('deliverySystem');
     el.month = document.getElementById('deliveryMonth');
     el.linkField = document.getElementById('deliveryLinkField');
     el.link = document.getElementById('deliveryLink');
@@ -793,6 +831,13 @@
   }
 
   window.RitmoDeliveries = {
+    setCalendarMonth(monthKey) {
+      const month = parseCalendarMonth(monthKey);
+      if (!month) return;
+      state.calendarMonth = monthKey;
+      state.month = monthLabel(month);
+      if (state.loaded) render();
+    },
     activate() {
       if (!state.loaded && !state.loading) loadDeliveries();
     },

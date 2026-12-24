@@ -52,8 +52,7 @@ const CORS_ORIGINS = new Set(
     .filter(Boolean),
 );
 const APP_PASSWORD = process.env.APP_PASSWORD || '';
-const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
-const sessions = new Map();
+const sessions = new Set();
 const GOOGLE_SERVICE_ACCOUNT_EMAIL = process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL || '';
 const GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY = process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY || '';
 const GOOGLE_SERVICE_ACCOUNT_JSON = process.env.GOOGLE_SERVICE_ACCOUNT_JSON || '';
@@ -279,6 +278,7 @@ function serializeDatabase(db) {
     updatedAt: new Date().toISOString(),
     tasks: db.tasks,
     deliveries: db.deliveries || [],
+    sessions: db.sessions || [],
   };
   return `${JSON.stringify(payload, null, 2)}\n`;
 }
@@ -534,15 +534,21 @@ async function readDatabase() {
   const deliveries = !Array.isArray(parsed) && Array.isArray(parsed.deliveries)
     ? parsed.deliveries.filter((delivery) => delivery && typeof delivery === 'object' && !Array.isArray(delivery))
     : [];
+  const storedSessions = !Array.isArray(parsed) && Array.isArray(parsed.sessions)
+    ? parsed.sessions.filter((tokenHash) => typeof tokenHash === 'string' && /^[a-f0-9]{64}$/.test(tokenHash))
+    : [];
   return {
     tasks: list.filter((task) => task && typeof task === 'object' && !Array.isArray(task)).map(normalizeStoredTask),
     deliveries,
+    sessions: storedSessions,
   };
 }
 
 /** Garante que tarefas antigas tenham data e link no formato atual do JSON. */
 async function migrateDatabase() {
   const db = await readDatabase();
+  sessions.clear();
+  db.sessions.forEach((tokenHash) => sessions.add(tokenHash));
 
   let changed = false;
   const tasks = db.tasks.map((task) => {
@@ -683,9 +689,7 @@ function parseDelivery(body, current = null) {
       body.pontosDeFuncao ?? current?.pontosDeFuncao,
       'pontosDeFuncao',
     ),
-    sistema: current
-      ? requiredDeliveryText(body.sistema ?? current.sistema, 'sistema', 32).toUpperCase()
-      : 'S635',
+    sistema: requiredDeliveryText(body.sistema ?? current?.sistema ?? 'S635', 'sistema', 32),
     validado: parseBoolean(body.validado ?? current?.validado, 'validado'),
     entregue: parseBoolean(body.entregue ?? current?.entregue, 'entregue'),
     link: current
@@ -767,24 +771,31 @@ function bearerToken(req) {
 }
 
 function validSession(req) {
-  const token = bearerToken(req);
-  const expiresAt = sessions.get(token);
-  if (!expiresAt) return false;
-  if (expiresAt <= Date.now()) {
-    sessions.delete(token);
-    return false;
-  }
-  return true;
+  return sessions.has(hashSessionToken(bearerToken(req)));
 }
 
-function createSession() {
-  const now = Date.now();
-  for (const [token, expiresAt] of sessions) {
-    if (expiresAt <= now) sessions.delete(token);
-  }
+function hashSessionToken(token) {
+  return crypto.createHash('sha256').update(APP_PASSWORD).update(':').update(token).digest('hex');
+}
+
+async function createSession() {
   const token = crypto.randomBytes(32).toString('base64url');
-  sessions.set(token, now + SESSION_TTL_MS);
+  const tokenHash = hashSessionToken(token);
+  const db = await readDatabase();
+  db.sessions.push(tokenHash);
+  await writeDatabase(db);
+  sessions.add(tokenHash);
   return token;
+}
+
+async function revokeSession(req) {
+  const tokenHash = hashSessionToken(bearerToken(req));
+  if (!sessions.has(tokenHash)) return;
+
+  const db = await readDatabase();
+  db.sessions = db.sessions.filter((storedHash) => storedHash !== tokenHash);
+  await writeDatabase(db);
+  sessions.delete(tokenHash);
 }
 
 function readJsonBody(req) {
@@ -854,11 +865,11 @@ async function handleApi(req, res, url) {
     if (typeof body.password !== 'string' || !passwordsMatch(body.password)) {
       return sendError(res, 401, 'Senha incorreta.');
     }
-    return sendJson(res, 200, { token: createSession() });
+    return sendJson(res, 200, { token: await createSession() });
   }
 
   if (pathname === '/api/logout' && req.method === 'POST') {
-    sessions.delete(bearerToken(req));
+    await revokeSession(req);
     return sendJson(res, 200, { status: 'ok' });
   }
 

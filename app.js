@@ -55,6 +55,7 @@
 
   const els = {};
 
+  let taskPeriodSnapshot = null;
   let toastTimer = null;
   let toastCallback = null;
   let announceTimer = null;
@@ -62,6 +63,38 @@
   let isDeletingTask = false;
   let orderSyncInFlight = false;
   let orderSyncQueued = false;
+  let activeRequests = 0;
+
+  window.RitmoLoading = {
+    start() {
+      activeRequests += 1;
+      const indicator = document.getElementById('requestLoading');
+      if (indicator && !indicator.open) indicator.showModal();
+      let finished = false;
+      return () => {
+        if (finished) return;
+        finished = true;
+        activeRequests = Math.max(0, activeRequests - 1);
+        if (activeRequests === 0 && indicator && indicator.open) indicator.close();
+      };
+    },
+  };
+
+  function getSessionToken() {
+    const persistentToken = window.localStorage.getItem(SESSION_KEY);
+    if (persistentToken) return persistentToken;
+
+    const previousToken = window.sessionStorage.getItem(SESSION_KEY);
+    if (!previousToken) return '';
+    window.localStorage.setItem(SESSION_KEY, previousToken);
+    window.sessionStorage.removeItem(SESSION_KEY);
+    return previousToken;
+  }
+
+  function clearSessionToken() {
+    window.localStorage.removeItem(SESSION_KEY);
+    window.sessionStorage.removeItem(SESSION_KEY);
+  }
 
   /* ---------------------------------------------------------
      Utilitários
@@ -527,21 +560,41 @@
   /** Leva o calendário até a data informada, mantendo o modo atual (dia ou mês). */
   function focusPeriodOnDate(iso) {
     if (!isValidISODate(iso)) return;
+    const previousMonth = state.calMonth;
     if (state.scope === 'month') {
       state.calMonth = iso.slice(0, 7);
       if (state.selectedDate.slice(0, 7) !== state.calMonth) state.selectedDate = iso;
-      return;
+    } else {
+      state.selectedDate = iso;
+      state.calMonth = iso.slice(0, 7);
     }
-    state.selectedDate = iso;
-    state.calMonth = iso.slice(0, 7);
+    if (state.calMonth !== previousMonth) syncDeliveryMonth();
   }
 
+  function syncDeliveryMonth() {
+    if (state.activeView === 'deliveries' && window.RitmoDeliveries) {
+      window.RitmoDeliveries.setCalendarMonth(state.calMonth);
+    }
+  }
+
+  window.RitmoCalendar = {
+    setMonth(monthKey) {
+      if (typeof monthKey !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(monthKey)) return;
+      if (state.calMonth === monthKey) return;
+      state.calMonth = monthKey;
+      state.selectedDate = clampDateToMonth(state.selectedDate, monthKey);
+      renderCalendar();
+    },
+  };
+
   async function request(path, options = {}) {
+    const finishLoading = window.RitmoLoading.start();
+    try {
     const config = {
       method: options.method || 'GET',
       headers: { Accept: 'application/json' },
     };
-    const token = sessionStorage.getItem(SESSION_KEY);
+    const token = getSessionToken();
     if (token) config.headers.Authorization = `Bearer ${token}`;
 
     if (options.body !== undefined) {
@@ -569,13 +622,16 @@
     if (!response.ok) {
       const message = data && typeof data.error === 'string' ? data.error : 'Não foi possível concluir a operação.';
       if (response.status === 401) {
-        sessionStorage.removeItem(SESSION_KEY);
+        clearSessionToken();
         showAuthScreen();
       }
       throw new ApiError(message, response.status);
     }
 
     return data;
+    } finally {
+      finishLoading();
+    }
   }
 
   function showAuthScreen() {
@@ -593,6 +649,17 @@
 
   function setActiveView(view) {
     const showDeliveries = view === 'deliveries';
+    const previousView = state.activeView;
+    if (showDeliveries && (previousView === 'tasks' || !taskPeriodSnapshot)) {
+      taskPeriodSnapshot = {
+        scope: state.scope,
+        selectedDate: state.selectedDate,
+        calMonth: state.calMonth,
+      };
+    } else if (!showDeliveries && previousView === 'deliveries' && taskPeriodSnapshot) {
+      Object.assign(state, taskPeriodSnapshot);
+      taskPeriodSnapshot = null;
+    }
     state.activeView = showDeliveries ? 'deliveries' : 'tasks';
     els.main.classList.toggle('is-deliveries', showDeliveries);
     for (const [page, active] of [
@@ -629,7 +696,10 @@
     document.title = showDeliveries ? 'Ritmo — Entregas' : 'Ritmo — Tarefas diárias';
 
     if (showDeliveries && window.RitmoDeliveries) {
+      syncDeliveryMonth();
       window.RitmoDeliveries.activate();
+    } else if (!showDeliveries && previousView === 'deliveries') {
+      renderAll();
     }
   }
 
@@ -637,6 +707,7 @@
     event.preventDefault();
     els.loginError.hidden = true;
     els.loginSubmitBtn.disabled = true;
+    const finishLoading = window.RitmoLoading.start();
 
     try {
       const response = await fetch(LOGIN_API, {
@@ -649,7 +720,7 @@
         throw new Error(data && typeof data.error === 'string' ? data.error : 'Não foi possível entrar.');
       }
 
-      sessionStorage.setItem(SESSION_KEY, data.token);
+      window.localStorage.setItem(SESSION_KEY, data.token);
       els.loginForm.reset();
       hideAuthScreen();
       setActiveView('deliveries');
@@ -659,6 +730,7 @@
       els.loginError.hidden = false;
       els.loginPassword.focus();
     } finally {
+      finishLoading();
       els.loginSubmitBtn.disabled = false;
     }
   }
@@ -669,7 +741,7 @@
     } catch (error) {
       console.warn('Não foi possível encerrar a sessão no servidor:', error.message);
     }
-    sessionStorage.removeItem(SESSION_KEY);
+    clearSessionToken();
     state.tasks = [];
     if (window.RitmoDeliveries) window.RitmoDeliveries.reset();
     showAuthScreen();
@@ -934,10 +1006,12 @@
 
     const narrow = isNarrowLayout();
     const wasOpen = state.calendarOpen;
+    const previousMonth = state.calMonth;
 
     state.scope = 'day';
     state.selectedDate = iso;
     state.calMonth = iso.slice(0, 7);
+    if (state.calMonth !== previousMonth) syncDeliveryMonth();
     if (narrow) setCalendarOpen(false);
 
     renderAll({ enter: true });
@@ -971,6 +1045,7 @@
     if (state.selectedDate.slice(0, 7) !== nextMonth) {
       state.selectedDate = clampDateToMonth(state.selectedDate, nextMonth);
     }
+    syncDeliveryMonth();
     renderAll({ enter: true });
     announcePeriod();
   }
@@ -986,6 +1061,7 @@
     state.scope = 'day';
     state.selectedDate = today;
     state.calMonth = today.slice(0, 7);
+    syncDeliveryMonth();
     if (isNarrowLayout()) setCalendarOpen(false);
     renderAll({ enter: true });
     announcePeriod();
@@ -2318,6 +2394,7 @@
   function init() {
     cacheElements();
     initTheme();
+    if (getSessionToken()) hideAuthScreen();
     setCalendarOpen(false);
     renderDate();
     bindEvents();

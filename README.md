@@ -104,7 +104,7 @@ O GitHub Pages publica somente o frontend estático. A API e o acesso privado ao
 
 1. **Revogue a chave de serviço anterior e gere outra.** Uma chave privada foi encontrada no antigo modelo `.env.example`; não a reutilize. No Google Cloud Console, desative/exclua essa chave e crie uma nova.
 2. No Render, crie um Blueprint apontando para este repositório e use o [`render.yaml`](render.yaml). Ele cria o serviço `ritmo-api` com API, armazenamento no Drive e acesso HTTPS.
-3. Quando o Render pedir os valores secretos, informe `GOOGLE_SERVICE_ACCOUNT_EMAIL`, a nova `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY` e `APP_PASSWORD`. Use uma senha aleatória forte com pelo menos 16 caracteres. O login é exigido em produção; sessões expiram após 12 horas e são encerradas quando o servidor reinicia.
+3. Quando o Render pedir os valores secretos, informe `GOOGLE_SERVICE_ACCOUNT_EMAIL`, a nova `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY` e `APP_PASSWORD`. Use uma senha aleatória forte com pelo menos 16 caracteres. O login é exigido em produção; sessões permanecem ativas até o usuário sair, inclusive após reiniciar o servidor.
 4. Compartilhe o arquivo `tasks.json` do Drive com o e-mail da conta de serviço, com permissão **Editor**. Sem isso, o serviço poderá falhar ao iniciar ou não conseguirá gravar.
 5. No GitHub, abra **Settings → Pages** e escolha **GitHub Actions** como fonte de publicação.
 6. Em **Settings → Secrets and variables → Actions → Variables**, crie a variável `API_BASE_URL` com a origem HTTPS mostrada pelo Render, por exemplo `https://ritmo-api.onrender.com` (sem `/api` e sem caminho adicional). A URL é pública; não coloque senhas ou chaves nela.
@@ -145,6 +145,8 @@ O backend permite chamadas do navegador somente a partir da origem GitHub Pages 
 Erros retornam JSON no formato `{ "error": "mensagem" }`.
 
 Em produção, `POST /api/login` recebe `{ "password": "..." }` e retorna um token de sessão. Envie-o nas demais chamadas protegidas como `Authorization: Bearer <token>`. `POST /api/logout` encerra a sessão; `GET /api/health` é público para a verificação de disponibilidade do Render.
+
+O navegador mantém o token de sessão até o logout, sem salvar a senha. A API persiste apenas o hash do token junto aos dados para restaurar as sessões após reinicializações.
 
 ## Configuração opcional
 

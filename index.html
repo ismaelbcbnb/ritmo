@@ -485,6 +485,14 @@
           <label class="field"><span>Número do card</span><input id="deliveryCard" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="16" autocomplete="off" required></label>
           <label class="field"><span>Número da entrega</span><input id="deliveryNumber" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="16" autocomplete="off" required></label>
           <label class="field"><span>Pontos de função</span><input id="deliveryPoints" type="text" inputmode="decimal" pattern="[0-9]+([.,][0-9]{0,2})?|[.,][0-9]{1,2}" maxlength="20" autocomplete="off" required></label>
+          <label class="field delivery-select-field delivery-system-field" for="deliverySystem">
+            <span>Sistema</span>
+            <select id="deliverySystem" required>
+              <option value="">Selecione um sistema</option>
+              <option value="S635 - Kaspper">S635 - Kaspper</option>
+              <option value="S635 - Engesoftware">S635 - Engesoftware</option>
+            </select>
+          </label>
           <div class="field delivery-select-field"><span>Mês de referência</span><select id="deliveryMonth" required></select></div>
           <label class="field delivery-link-field" id="deliveryLinkField" hidden>
             <span>Link da entrega <small class="optional">opcional</small></span>
@@ -553,6 +561,13 @@
   </dialog>
 
   <!-- Aviso flutuante -->
+  <dialog class="request-loading" id="requestLoading" role="status" aria-live="polite">
+    <div class="request-loading-card">
+      <span class="request-loading-spinner" aria-hidden="true"></span>
+      <span>Carregando...</span>
+    </div>
+  </dialog>
+
   <div class="toast" id="toast" role="status" aria-live="polite">
     <span class="toast-icon" id="toastIcon" aria-hidden="true"></span>
     <span class="toast-msg" id="toastMsg"></span>

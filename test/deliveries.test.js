@@ -87,6 +87,7 @@ test('delivery API shares the JSON without changing existing tasks', async (cont
     numCard: 99,
     numContagem: 2002,
     pontosDeFuncao: 3.75,
+    sistema: 'S635 - Kaspper',
     mes: monthLabel(nextMonth),
     entregue: false,
     validado: false,
@@ -95,7 +96,7 @@ test('delivery API shares the JSON without changing existing tasks', async (cont
   const created = await request('/api/deliveries', { method: 'POST', body: payload });
   assert.equal(created.status, 201);
   assert.equal(created.data.delivery.idContagem, 9);
-  assert.equal(created.data.delivery.sistema, 'S635');
+  assert.equal(created.data.delivery.sistema, 'S635 - Kaspper');
   assert.match(created.data.delivery.link, /id=2002$/);
 
   const repeatedDeliveryNumber = await request('/api/deliveries', {
@@ -119,9 +120,10 @@ test('delivery API shares the JSON without changing existing tasks', async (cont
 
   const updated = await request('/api/deliveries/9', {
     method: 'PATCH',
-    body: { ...payload, entregue: true, validado: true },
+    body: { ...payload, sistema: 'S635 - Engesoftware', entregue: true, validado: true },
   });
   assert.equal(updated.status, 200);
+  assert.equal(updated.data.delivery.sistema, 'S635 - Engesoftware');
   assert.equal(updated.data.delivery.validado, true);
 
   const savedDatabase = JSON.parse(await fs.readFile(dataFile, 'utf8'));
